@@ -6,7 +6,7 @@ import { BodyTracker } from './body-tracking.js'
 
 test('every visible exercise selects its corresponding merged tracker', () => {
   const expected = { squat: 'ExerciseTracker', pushup: 'ExerciseTracker', pendulum: 'PendulumTracker',
-    'sleeper-stretch': 'SleeperStretchTracker', 'crossover-arm-stretch': 'CrossoverTracker', 'passive-external-rotation': 'ExternalRotationTracker', 'elbow-flexion': 'ElbowFlexionTracker' }
+    'sleeper-stretch': 'SleeperStretchTracker', 'crossover-arm-stretch': 'CrossoverTracker', 'passive-external-rotation': 'ExternalRotationTracker', 'elbow-flexion': 'ElbowFlexionTracker', 'elbow-extension': 'ElbowExtensionTracker' }
   assert.deepEqual(EXERCISE_OPTIONS.map(option => option.id).sort(), Object.keys(expected).sort())
   for (const option of EXERCISE_OPTIONS) {
     const tracker = createExerciseTracker(option.id, { arm: 'right', mode: 'side-to-side' })

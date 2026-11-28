@@ -166,3 +166,7 @@ This image-plane proxy cannot verify stick contact, passive force, pain, or a cl
 Select the anatomical arm and lie on your side with the affected shoulder underneath. Use an oblique view with the selected shoulder, hip, elbow and wrist visible. Keep the bent forearm raised and still briefly for calibration, then use the other hand to gently lower the forearm without bending or pressing on the wrist. Hold for 30 observed seconds, return and relax for 30 observed seconds before another hold. The reference suggests four repetitions, three times daily. Reposition if the arm is hidden.
 
 The camera uses visible forearm lowering and stability as an image-plane proxy; it cannot verify which shoulder is underneath, support, pressure, passive force, pain, wrist alignment or clinical 3D rotation. Do not increase movement or force for a score. Missing frames pause timing; prolonged loss or multiple people discard an unfinished hold. Offline: `python run_coach.py VIDEO --exercise sleeper-stretch --arm left` (or `right`).
+
+### Elbow extension
+
+Choose the moving arm and use a side or slightly oblique view with the shoulder, hip, elbow and wrist visible. Stand tall with the upper arm raised, elbow bent and weight behind the head; support the upper arm with the other hand. Hold that starting pose briefly, extend overhead, hold for two observed seconds, then lower slowly to the bent start. Keep the abdomen tight and avoid arching. The tracker estimates visible motion only; it cannot verify load, hand support, abdominal activation, or back arch.

@@ -84,3 +84,7 @@ Select Elbow flexion and your anatomical left or right arm (the preview is mirro
 The selector also includes **Crossover arm stretch** and **Passive external rotation**, each with anatomical arm selection. Both count a completed 30-second observed hold once, then require release and 30 seconds of visible rest before the next hold. Missing camera frames do not advance either timer. Their scores describe visible stability rather than passive force, pressure, pain or clinical range of motion.
 
 For crossover stretches, face the camera with both shoulders and hips and the selected elbow and wrist visible. Bring the upper arm across the chest, avoiding pressure on the elbow. For passive external rotation, use a front or slightly oblique view with the forearm visible, calibrate a comfortable neutral position, keep the elbow near the torso, and move the forearm outward with the stick. Keep your hips forward. Follow the on-screen hold/rest progress and camera guidance.
+
+### Elbow extension
+
+Choose the moving arm and use a side or slightly oblique view with the shoulder, hip, elbow and wrist visible. Stand tall with the upper arm raised, elbow bent and weight behind the head; support the upper arm with the other hand. Hold that starting pose briefly, extend overhead, hold for two observed seconds, then lower slowly to the bent start. Keep the abdomen tight and avoid arching. The tracker estimates visible motion only; it cannot verify load, hand support, abdominal activation, or back arch.

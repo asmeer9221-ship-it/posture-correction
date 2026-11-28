@@ -61,6 +61,10 @@ FOCUS = {"depth": "Go a little deeper", "lean": "Keep your chest up",
 
 # Labels per exercise (the report from Step 3 says which one it is)
 EXERCISES = {
+    "elbow-extension": {"title": "AI ELBOW EXTENSION COACH", "angle": "Elbow angle",
+        "refs": {160: "extended", 90: "flexed"}, "gauge": "ELBOW ANGLE",
+        "tags": {"range": "RANGE", "elbow": "ELBOW", "torso": "TORSO", "tempo": "TEMPO", None: "NO REP"},
+        "focus": {"range": "Extend through a comfortable range", "elbow": "Keep your upper arm elevated and steady", "torso": "Keep your torso steady", "tempo": "Lower slowly and with control"}},
     "elbow-flexion": {"title": "AI ELBOW FLEXION COACH", "angle": "Elbow angle",
         "refs": {160: "extended", 90: "flexed"}, "gauge": "ELBOW ANGLE",
         "tags": {"range": "RANGE", "elbow": "ELBOW", "torso": "TORSO", "tempo": "TEMPO", None: "NO REP"},
@@ -199,7 +203,7 @@ class Dashboard:
         self.ex = dict(EXERCISES.get(exercise, EXERCISES["squat"]))
         self.is_hold = exercise in ("crossover-arm-stretch", "passive-external-rotation", "sleeper-stretch")
         self.is_pendulum = exercise == "pendulum"
-        self.is_flexion = exercise == "elbow-flexion"
+        self.is_flexion = exercise in ("elbow-flexion", "elbow-extension")
         self.has_attempts = self.is_hold or self.is_pendulum or self.is_flexion
         if self.is_hold:
             title = {"crossover-arm-stretch": "CROSSOVER HOLD", "passive-external-rotation": "EXTERNAL ROTATION", "sleeper-stretch": "SLEEPER STRETCH"}[exercise]
@@ -209,7 +213,7 @@ class Dashboard:
                             "tags": {"torso": "TORSO", "stability": "STABILITY", "elbow": "ELBOW", None: "NO HOLD"},
                             "focus": {"torso": "Keep your torso steadier", "stability": "Keep your arm steadier", "elbow": "Keep your elbow near your side"}})
         elif self.is_flexion:
-            self.ex["title"] = f"ELBOW FLEXION - {report.get('arm', 'left').upper()}"
+            self.ex["title"] = f"{exercise.upper().replace('-', ' ')} - {report.get('arm', 'left').upper()}"
         elif self.is_pendulum:
             mode = "FORWARD/BACK" if report.get("mode") == "forward-backward" else "SIDE TO SIDE"
             self.ex["title"] = f"PENDULUM - {report.get('arm', 'left').upper()} - {mode}"
