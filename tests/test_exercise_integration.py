@@ -8,7 +8,8 @@ import run_coach
 
 class ExerciseRoutingTests(unittest.TestCase):
     def test_each_added_exercise_routes_to_its_runner_with_selected_arm(self):
-        runners = {"crossover-arm-stretch": "crossover_form_score.py",
+        runners = {"sleeper-stretch": "sleeper_form_score.py",
+                   "crossover-arm-stretch": "crossover_form_score.py",
                    "passive-external-rotation": "external_rotation_form_score.py",
                    "elbow-flexion": "elbow_flexion_form_score.py"}
         root = Path(__file__).resolve().parents[1]

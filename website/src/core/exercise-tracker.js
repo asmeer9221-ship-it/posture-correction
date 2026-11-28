@@ -1,3 +1,4 @@
+import { SleeperStretchTracker } from './sleeper-tracker.js'
 import { CrossoverTracker } from './crossover-tracker.js'
 import { ExternalRotationTracker } from './external-rotation-tracker.js'
 import { SIDES, Smoother, angle, distance, joint, penalty } from './geometry.js'
@@ -7,7 +8,7 @@ import { MIN_REP_SCORE, categoryFor } from './rep-quality.js'
 export { MIN_REP_SCORE, categoryFor } from './rep-quality.js'
 
 export function createExerciseTracker(exercise, options = {}) {
-  const trackers = { pendulum: PendulumTracker, 'crossover-arm-stretch': CrossoverTracker,
+  const trackers = { 'sleeper-stretch': SleeperStretchTracker, pendulum: PendulumTracker, 'crossover-arm-stretch': CrossoverTracker,
     'passive-external-rotation': ExternalRotationTracker, 'elbow-flexion': ElbowFlexionTracker }
   const Tracker = trackers[exercise]
   return Tracker ? new Tracker(options) : new ExerciseTracker(exercise)

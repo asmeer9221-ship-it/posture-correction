@@ -197,12 +197,12 @@ class Dashboard:
         self.report = report
         exercise = report.get("exercise", "squat")
         self.ex = dict(EXERCISES.get(exercise, EXERCISES["squat"]))
-        self.is_hold = exercise in ("crossover-arm-stretch", "passive-external-rotation")
+        self.is_hold = exercise in ("crossover-arm-stretch", "passive-external-rotation", "sleeper-stretch")
         self.is_pendulum = exercise == "pendulum"
         self.is_flexion = exercise == "elbow-flexion"
         self.has_attempts = self.is_hold or self.is_pendulum or self.is_flexion
         if self.is_hold:
-            title = "CROSSOVER HOLD" if exercise == "crossover-arm-stretch" else "EXTERNAL ROTATION"
+            title = {"crossover-arm-stretch": "CROSSOVER HOLD", "passive-external-rotation": "EXTERNAL ROTATION", "sleeper-stretch": "SLEEPER STRETCH"}[exercise]
             self.ex.update({"title": f"{title} - {report.get('arm', 'left').upper()}",
                             "angle": "Hold / rest progress", "range": (0, 30),
                             "refs": {0: "start", 15: "15 s", 30: "30 s"}, "gauge": "HOLD / REST",
@@ -587,7 +587,7 @@ class Dashboard:
     # ---- small overlays on the video
     def draw_view_badge(self, V):
         views = {r["view"] for p in self.people for r in p["reps"]}
-        default_view = "front" if self.is_hold or self.is_pendulum and self.report.get("mode") == "side-to-side" else "side"
+        default_view = "front" if (self.is_hold and self.report.get("exercise") != "sleeper-stretch") or (self.is_pendulum and self.report.get("mode") == "side-to-side") else "side"
         label = (" + ".join(sorted(views)) if views else default_view).upper() + " VIEW"
         w = V.width_of(label, 14, "SemiBold") + 32
         V.rrect(self.vx + 18, self.vy + 18, self.vx + 18 + w, self.vy + 52, 17,

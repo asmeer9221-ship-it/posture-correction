@@ -135,7 +135,7 @@ def phrases(report):
         return {"shout": {}, "fix": {**tips, None: ["Keep the hold steady."]},
                 "tip": tips, "focus": {"torso": "a steadier torso", "stability": "a steadier upper arm"},
                 "unit": "holds", "attempts": True, "depth_praise": False}
-    if report.get("exercise") == "passive-external-rotation":
+    if report.get("exercise") in ("passive-external-rotation", "sleeper-stretch"):
         tips = {"torso": ["keep your torso steadier."], "stability": ["keep your forearm steadier."], "elbow": ["keep your elbow near your side."]}
         return {"shout": {}, "fix": {**tips, None: ["Keep the hold steady."]},
                 "tip": tips, "focus": {"torso": "a steadier torso", "stability": "a steadier forearm", "elbow": "a steadier elbow"},
