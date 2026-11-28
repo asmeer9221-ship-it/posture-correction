@@ -9,29 +9,3 @@
 .exercise-switch{grid-template-columns:repeat(3,minmax(0,1fr))}.exercise-option{height:78px;flex-direction:column;align-items:flex-start;gap:4px;padding:8px;min-width:0}.exercise-option .exercise-icon{width:24px;height:24px;flex:none}.exercise-option:disabled{cursor:default;opacity:.65}.pendulum-options{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}.pendulum-options label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--soft)}.pendulum-options select{max-width:65%;background:#151c25;color:var(--soft);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px}.pendulum-options p{margin:0;font-size:10px;line-height:1.6;color:var(--muted)}.view-tip{line-height:1.5}.view-tip svg{flex:none}
 
 .exercise-switch{grid-template-columns:repeat(2,minmax(0,1fr))}.exercise-option b{overflow-wrap:anywhere}.exercise-option{height:auto;min-height:82px}
-
-/* Keep the preview visible while the controls scroll independently. */
-.coach-column{overscroll-behavior-y:contain;scrollbar-gutter:stable;scroll-padding-block:8px}
-.coach-column:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:14px}
-@media(min-width:901px){
-  body{height:100dvh;overflow:hidden}
-  .app-shell{height:100dvh;display:flex;flex-direction:column}
-  .topbar{flex:none;height:64px}
-  .main-wrap{width:100%;flex:1;min-height:0;display:flex;flex-direction:column}
-  .eyebrow{flex:none;margin-top:18px}
-  .heading-row{flex:none;margin-bottom:18px}
-  .workout-grid{flex:1;min-height:0;align-items:stretch}
-  .camera-column{min-height:0;display:flex;flex-direction:column}
-  .camera-card{flex:1;min-height:0;display:flex;flex-direction:column}
-  .camera-stage{height:auto;flex:1;min-height:0}
-  .camera-controls,.camera-note{flex:none}
-  .coach-column{min-height:0;overflow-y:auto;align-content:start;padding:2px 6px 6px 2px}
-  .coach-column>.panel{min-width:0}
-  .bottom-strip{flex:none}
-  footer{height:36px;flex:none}
-}
-@media(max-width:900px){
-  .camera-column{position:sticky;top:8px;z-index:4;background:var(--bg);border-radius:14px}
-  .camera-stage{height:clamp(180px,35dvh,320px)}
-  .coach-column{max-height:52dvh;overflow-y:auto;align-content:start;padding:2px 6px 6px 2px}
-}
