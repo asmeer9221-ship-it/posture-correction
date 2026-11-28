@@ -146,3 +146,17 @@ MIT. See [LICENSE](LICENSE).
 ### Elbow flexion
 
 Use `python run_coach.py videos/curl.mp4 --exercise elbow-flexion --arm left` (or `right`). Stand tall in a side or slightly oblique view with the selected shoulder, elbow, wrist and hip visible. Start comfortably extended, curl toward the shoulder with the upper arm near your side, hold for two observed seconds and lower slowly to the start. One completed cycle is one rep. Reference guidance is 3 sets of 8, 3 days per week; this is not enforced. Pose landmarks cannot verify load, contact or pain; no weight is prescribed. Tracking pauses during brief visibility gaps and resets after sustained loss or multiple people.
+
+
+### Crossover arm stretch
+
+Select **Crossover arm stretch** and the anatomical left or right arm (the preview is mirrored). Face the camera with both shoulders and hips and the selected elbow and wrist visible. Bring the upper arm across the chest and hold steadily for 30 observed seconds. Release the arm and rest for 30 observed seconds before another hold. The reference program suggests four holds per side; this is guidance rather than an enforced prescription. Tracking pauses during missing frames, and prolonged loss or multiple people cancels an unfinished hold. A completed hold is counted only once and only when its observable stability score is at least 60. The score describes visible upper-arm and torso stability, not hand pressure, contact, pain, passive force, or clinical range of motion.
+
+For an offline video inside the project, run `python run_coach.py videos/stretch.mp4 --exercise crossover-arm-stretch --arm left`. Use a separate set for the other arm. The dashboard charts observed hold and released-rest progress in seconds. The same visibility and tracking limitations apply to video analysis.
+
+
+### Passive external rotation
+
+Select **Passive external rotation** and your anatomical left or right arm (the preview is mirrored). Use a front or slightly oblique camera view with both shoulders and hips and the selected elbow and forearm visible; avoid pointing the forearm toward the camera. Hold a comfortable neutral position briefly for calibration, then gently move the wrist outward while keeping your elbow by your side and hips facing forward. The tracker counts one 30-second observed hold with a stability score of at least 60, then requires a return to neutral and 30 seconds of observed released rest. Brief tracking loss pauses timing; prolonged loss cancels an incomplete hold. Four holds per side are reference guidance.
+
+This image-plane proxy cannot verify stick contact, passive force, pain, or a clinical 3D rotation angle. Do not force a greater range for a score. For an offline video inside this project, run `python run_coach.py VIDEO --exercise passive-external-rotation --arm left` (or `right`). The standalone analysis is `python external_rotation_form_score.py VIDEO --arm left`.

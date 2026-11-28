@@ -195,15 +195,24 @@ def mix(a, b, t):
 class Dashboard:
     def __init__(self, report, video_w, video_h):
         self.report = report
-        self.ex = dict(EXERCISES.get(report.get("exercise", "squat"), EXERCISES["squat"]))
-        self.is_pendulum = report.get("exercise") == "pendulum"
-        self.is_flexion = report.get("exercise") == "elbow-flexion"
-        self.has_attempts = self.is_pendulum or self.is_flexion
-        if self.is_flexion:
+        exercise = report.get("exercise", "squat")
+        self.ex = dict(EXERCISES.get(exercise, EXERCISES["squat"]))
+        self.is_hold = exercise in ("crossover-arm-stretch", "passive-external-rotation")
+        self.is_pendulum = exercise == "pendulum"
+        self.is_flexion = exercise == "elbow-flexion"
+        self.has_attempts = self.is_hold or self.is_pendulum or self.is_flexion
+        if self.is_hold:
+            title = "CROSSOVER HOLD" if exercise == "crossover-arm-stretch" else "EXTERNAL ROTATION"
+            self.ex.update({"title": f"{title} - {report.get('arm', 'left').upper()}",
+                            "angle": "Hold / rest progress", "range": (0, 30),
+                            "refs": {0: "start", 15: "15 s", 30: "30 s"}, "gauge": "HOLD / REST",
+                            "tags": {"torso": "TORSO", "stability": "STABILITY", "elbow": "ELBOW", None: "NO HOLD"},
+                            "focus": {"torso": "Keep your torso steadier", "stability": "Keep your arm steadier", "elbow": "Keep your elbow near your side"}})
+        elif self.is_flexion:
             self.ex["title"] = f"ELBOW FLEXION - {report.get('arm', 'left').upper()}"
-        if self.is_pendulum:
+        elif self.is_pendulum:
             mode = "FORWARD/BACK" if report.get("mode") == "forward-backward" else "SIDE TO SIDE"
-            self.ex["title"] = f"PENDULUM · {report.get('arm', 'left').upper()} · {mode}"
+            self.ex["title"] = f"PENDULUM - {report.get('arm', 'left').upper()} - {mode}"
         self.range_bottom, self.range_top = self.ex.get("range", (ANGLE_BOTTOM, ANGLE_TOP))
         self.people = report["people"]
         self.many = len(self.people) > 1
@@ -438,13 +447,13 @@ class Dashboard:
         x0, y0, x1, y1 = c
         cx, cy, R = (x0 + x1) / 2, y0 + 168, 88
         def pos(angle):                      # 180 deg (standing) left -> 40 deg right
-            if self.is_pendulum:
+            if self.is_pendulum or self.is_hold:
                 return 180 + 180 * (np.clip(angle, self.range_bottom, self.range_top) - self.range_bottom) / (self.range_top - self.range_bottom)
             return 180 + 180 * (180 - np.clip(angle, 40, 180)) / 140
         L.arc(cx, cy, R, 180, 360, FAINT, 16)
         if not self.has_attempts:
             L.arc(cx, cy, R, pos(PARALLEL), 360, with_alpha(GOOD, 0.85), 16)
-        L.text(x1 - 24, y0 + 26, "offset" if self.is_pendulum else "angle" if self.is_flexion else "target", 13, "Medium", GOOD, anchor="rm")
+        L.text(x1 - 24, y0 + 26, "seconds" if self.is_hold else "offset" if self.is_pendulum else "angle" if self.is_flexion else "target", 13, "Medium", GOOD, anchor="rm")
         for k, p in enumerate(self.people):
             angle = self.live_angle(p, t)
             if angle is None:

@@ -130,6 +130,16 @@ def phrases(report):
                 "focus": {"range": "comfortable range", "elbow": "keeping your upper arm near your side",
                           "torso": "a steady torso", "tempo": "a controlled return"},
                 "unit": "curls", "attempts": True, "depth_praise": False}
+    if report.get("exercise") == "crossover-arm-stretch":
+        tips = {"torso": ["keep your torso steadier."], "stability": ["keep your upper arm steadier."]}
+        return {"shout": {}, "fix": {**tips, None: ["Keep the hold steady."]},
+                "tip": tips, "focus": {"torso": "a steadier torso", "stability": "a steadier upper arm"},
+                "unit": "holds", "attempts": True, "depth_praise": False}
+    if report.get("exercise") == "passive-external-rotation":
+        tips = {"torso": ["keep your torso steadier."], "stability": ["keep your forearm steadier."], "elbow": ["keep your elbow near your side."]}
+        return {"shout": {}, "fix": {**tips, None: ["Keep the hold steady."]},
+                "tip": tips, "focus": {"torso": "a steadier torso", "stability": "a steadier forearm", "elbow": "a steadier elbow"},
+                "unit": "holds", "attempts": True, "depth_praise": False}
     if report.get("exercise") == "pendulum":
         tips = {"elbow": ["keep your elbow angle steady."],
                 "torso": ["keep your torso steadier."],

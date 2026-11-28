@@ -25,8 +25,8 @@ def run(*args):
 def main():
     ap = argparse.ArgumentParser(description="AI coach: one video in, coached dashboard out.")
     ap.add_argument("video")
-    ap.add_argument("--exercise", choices=["squat", "pushup", "pendulum", "elbow-flexion"], default="squat")
-    ap.add_argument("--arm", choices=["left", "right"], default="left", help="moving arm for pendulum or elbow flexion")
+    ap.add_argument("--exercise", choices=["squat", "pushup", "pendulum", "crossover-arm-stretch", "passive-external-rotation", "elbow-flexion"], default="squat")
+    ap.add_argument("--arm", choices=["left", "right"], default="left", help="moving arm for shoulder and arm exercises")
     ap.add_argument("--mode", choices=["forward-backward", "side-to-side"], default="forward-backward", help="pendulum movement")
     ap.add_argument("--people", type=int, default=2, help="max people to track (default 2)")
     ap.add_argument("--voice", default=None, help="edge-tts voice, e.g. en-GB-RyanNeural")
@@ -34,8 +34,8 @@ def main():
     ap.add_argument("--no-music", action="store_true", help="drop the clip's own sound")
     a = ap.parse_args()
 
-    analysis = {"squat": "step3_form_score.py", "pushup": "pushup_form_score.py", "pendulum": "pendulum_form_score.py", "elbow-flexion": "elbow_flexion_form_score.py"}[a.exercise]
-    options = ["--arm", a.arm, "--mode", a.mode] if a.exercise == "pendulum" else ["--arm", a.arm] if a.exercise == "elbow-flexion" else []
+    analysis = {"squat": "step3_form_score.py", "pushup": "pushup_form_score.py", "pendulum": "pendulum_form_score.py", "elbow-flexion": "elbow_flexion_form_score.py", "crossover-arm-stretch": "crossover_form_score.py", "passive-external-rotation": "external_rotation_form_score.py"}[a.exercise]
+    options = ["--arm", a.arm, "--mode", a.mode] if a.exercise == "pendulum" else ["--arm", a.arm] if a.exercise in ("elbow-flexion", "crossover-arm-stretch", "passive-external-rotation") else []
     run(analysis, a.video, str(a.people), *options)
 
     name = os.path.splitext(os.path.basename(a.video))[0]
