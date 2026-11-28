@@ -74,3 +74,13 @@ validation is still needed for different bodies, lighting and camera angles.
 Push-up floor checks estimate toe height relative to the hands, straight legs,
 body alignment and stationary feet. They do not identify surfaces or prove
 physical floor contact. Camera tilt and perspective can affect this estimate.
+
+### Elbow flexion
+
+Select Elbow flexion and your anatomical left or right arm (the preview is mirrored). Use a side or slightly oblique view with shoulder, elbow, wrist and hip visible. Stand tall, start comfortably extended with your upper arm near your side, curl toward your shoulder, hold for 2 observed seconds and slowly return. A complete cycle scores one rep. Reference guidance: 3 sets of 8, 3 days per week. The camera does not verify load, contact or pain and does not prescribe weights.
+
+### Shoulder holds
+
+The selector also includes **Crossover arm stretch** and **Passive external rotation**, each with anatomical arm selection. Both count a completed 30-second observed hold once, then require release and 30 seconds of visible rest before the next hold. Missing camera frames do not advance either timer. Their scores describe visible stability rather than passive force, pressure, pain or clinical range of motion.
+
+For crossover stretches, face the camera with both shoulders and hips and the selected elbow and wrist visible. Bring the upper arm across the chest, avoiding pressure on the elbow. For passive external rotation, use a front or slightly oblique view with the forearm visible, calibrate a comfortable neutral position, keep the elbow near the torso, and move the forearm outward with the stick. Keep your hips forward. Follow the on-screen hold/rest progress and camera guidance.
