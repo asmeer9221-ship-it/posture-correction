@@ -142,3 +142,9 @@ Lunges and pull-ups · per-person calibration · fatigue detection · a learned 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Passive external rotation
+
+Select **Passive external rotation** and your anatomical left or right arm (the preview is mirrored). Use a front or slightly oblique camera view with both shoulders and hips and the selected elbow and forearm visible; avoid pointing the forearm toward the camera. Hold a comfortable neutral position briefly for calibration, then gently move the wrist outward while keeping your elbow by your side and hips facing forward. The tracker counts one 30-second observed hold with a stability score of at least 60, then requires a return to neutral and 30 seconds of observed released rest. Brief tracking loss pauses timing; prolonged loss cancels an incomplete hold. Four holds per side are reference guidance.
+
+This image-plane proxy cannot verify stick contact, passive force, pain, or a clinical 3D rotation angle. Do not force a greater range for a score. For an offline video inside this project, run `python run_coach.py VIDEO --exercise passive-external-rotation --arm left` (or `right`). The standalone analysis is `python external_rotation_form_score.py VIDEO --arm left`.
