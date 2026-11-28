@@ -74,3 +74,7 @@ validation is still needed for different bodies, lighting and camera angles.
 Push-up floor checks estimate toe height relative to the hands, straight legs,
 body alignment and stationary feet. They do not identify surfaces or prove
 physical floor contact. Camera tilt and perspective can affect this estimate.
+
+### Elbow flexion
+
+Select Elbow flexion and your anatomical left or right arm (the preview is mirrored). Use a side or slightly oblique view with shoulder, elbow, wrist and hip visible. Stand tall, start comfortably extended with your upper arm near your side, curl toward your shoulder, hold for 2 observed seconds and slowly return. A complete cycle scores one rep. Reference guidance: 3 sets of 8, 3 days per week. The camera does not verify load, contact or pain and does not prescribe weights.

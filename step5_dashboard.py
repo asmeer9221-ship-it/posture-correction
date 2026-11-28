@@ -61,6 +61,10 @@ FOCUS = {"depth": "Go a little deeper", "lean": "Keep your chest up",
 
 # Labels per exercise (the report from Step 3 says which one it is)
 EXERCISES = {
+    "elbow-flexion": {"title": "AI ELBOW FLEXION COACH", "angle": "Elbow angle",
+        "refs": {160: "extended", 90: "flexed"}, "gauge": "ELBOW ANGLE",
+        "tags": {"range": "RANGE", "elbow": "ELBOW", "torso": "TORSO", "tempo": "TEMPO", None: "NO REP"},
+        "focus": {"range": "Curl through a comfortable range", "elbow": "Keep your upper arm near your side", "torso": "Keep your torso steady", "tempo": "Lower slowly and with control"}},
     "pendulum": {"title": "AI PENDULUM COACH", "angle": "Swing offset",
                  "refs": {-15: "one side", 0: "center", 15: "other side"},
                  "range": (-60, 60), "gauge": "SWING",
@@ -193,6 +197,10 @@ class Dashboard:
         self.report = report
         self.ex = dict(EXERCISES.get(report.get("exercise", "squat"), EXERCISES["squat"]))
         self.is_pendulum = report.get("exercise") == "pendulum"
+        self.is_flexion = report.get("exercise") == "elbow-flexion"
+        self.has_attempts = self.is_pendulum or self.is_flexion
+        if self.is_flexion:
+            self.ex["title"] = f"ELBOW FLEXION - {report.get('arm', 'left').upper()}"
         if self.is_pendulum:
             mode = "FORWARD/BACK" if report.get("mode") == "forward-backward" else "SIDE TO SIDE"
             self.ex["title"] = f"PENDULUM · {report.get('arm', 'left').upper()} · {mode}"
@@ -434,16 +442,16 @@ class Dashboard:
                 return 180 + 180 * (np.clip(angle, self.range_bottom, self.range_top) - self.range_bottom) / (self.range_top - self.range_bottom)
             return 180 + 180 * (180 - np.clip(angle, 40, 180)) / 140
         L.arc(cx, cy, R, 180, 360, FAINT, 16)
-        if not self.is_pendulum:
+        if not self.has_attempts:
             L.arc(cx, cy, R, pos(PARALLEL), 360, with_alpha(GOOD, 0.85), 16)
-        L.text(x1 - 24, y0 + 26, "offset" if self.is_pendulum else "target", 13, "Medium", GOOD, anchor="rm")
+        L.text(x1 - 24, y0 + 26, "offset" if self.is_pendulum else "angle" if self.is_flexion else "target", 13, "Medium", GOOD, anchor="rm")
         for k, p in enumerate(self.people):
             angle = self.live_angle(p, t)
             if angle is None:
                 continue
             th = math.radians(pos(angle))
             tip = (cx + (R - 26) * math.cos(th), cy + (R - 26) * math.sin(th))
-            colour = p["rgb"] if self.many else (GOOD if not self.is_pendulum and angle <= PARALLEL else TEXT)
+            colour = p["rgb"] if self.many else (GOOD if not self.has_attempts and angle <= PARALLEL else TEXT)
             L.line([(cx, cy), tip], colour, 5)
             L.circle(*tip, 6, fill=colour)
             if k == 0:
@@ -457,7 +465,7 @@ class Dashboard:
 
         # rep bands + numbers
         for k, (p, reps) in enumerate(zip(self.people, done)):
-            if self.is_pendulum:
+            if self.has_attempts:
                 reps = [r for r in p.get("attempts", reps) if r["time_s"] <= t]
             for r in reps:
                 colour = GOOD if r["valid"] else BAD
@@ -470,7 +478,7 @@ class Dashboard:
                     C.rrect(bx0, y0, bx1, y1, 10, fill=with_alpha(colour, 0.13 * appear))
                     mx = (bx0 + bx1) / 2
                     C.rrect(mx - 14, y0 - 34, mx + 14, y0 - 8, 8, fill=with_alpha(colour, appear))
-                    C.text(mx, y0 - 21, "×" if self.is_pendulum and not r["valid"] else str(r["rep"]), 14, "Bold", with_alpha(BG_TOP, appear),
+                    C.text(mx, y0 - 21, "×" if self.has_attempts and not r["valid"] else str(r["rep"]), 14, "Bold", with_alpha(BG_TOP, appear),
                            anchor="mm")
         # grid
         for a in self.ex["refs"]:
@@ -578,7 +586,7 @@ class Dashboard:
         V.text(self.vx + 18 + w / 2, self.vy + 35, label, 14, "SemiBold", TEXT, anchor="mm")
 
     def draw_toast(self, V, t, done):
-        if self.is_pendulum:
+        if self.has_attempts:
             done = [[r for r in p.get("attempts", p["reps"]) if r["time_s"] <= t] for p in self.people]
         recent = [(p, r) for p, reps in zip(self.people, done) for r in reps
                   if 0 <= t - r["time_s"] < 1.5][-2:]
@@ -609,7 +617,7 @@ class Dashboard:
             return
         good = sum(r["valid"] for r in reps)
         best = max(reps, key=lambda r: r["score"])
-        attempts = [r for p in self.people for r in p.get("attempts", p["reps"])] if self.is_pendulum else reps
+        attempts = [r for p in self.people for r in p.get("attempts", p["reps"])] if self.has_attempts else reps
         faults = Counter(r["main_fault"] for r in attempts if r["main_fault"])
         focus = self.ex["focus"].get(faults.most_common(1)[0][0], "") if faults else "Great set. Keep it up!"
         avg = np.mean([r["score"] for r in reps])

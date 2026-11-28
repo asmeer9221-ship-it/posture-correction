@@ -123,6 +123,13 @@ PUSHUP_FOCUS = {
 
 def phrases(report):
     """The words the coach uses, for the exercise in the report."""
+    if report.get("exercise") == "elbow-flexion":
+        tips = {"range": ["curl through a comfortable range."], "elbow": ["keep your upper arm near your side."],
+                "torso": ["keep your torso steady."], "tempo": ["lower slowly and with control."]}
+        return {"shout": {}, "fix": {**tips, None: ["Complete a controlled curl."]}, "tip": tips,
+                "focus": {"range": "comfortable range", "elbow": "keeping your upper arm near your side",
+                          "torso": "a steady torso", "tempo": "a controlled return"},
+                "unit": "curls", "attempts": True, "depth_praise": False}
     if report.get("exercise") == "pendulum":
         tips = {"elbow": ["keep your elbow angle steady."],
                 "torso": ["keep your torso steadier."],

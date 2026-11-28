@@ -142,3 +142,7 @@ Lunges and pull-ups · per-person calibration · fatigue detection · a learned 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Elbow flexion
+
+Use `python run_coach.py videos/curl.mp4 --exercise elbow-flexion --arm left` (or `right`). Stand tall in a side or slightly oblique view with the selected shoulder, elbow, wrist and hip visible. Start comfortably extended, curl toward the shoulder with the upper arm near your side, hold for two observed seconds and lower slowly to the start. One completed cycle is one rep. Reference guidance is 3 sets of 8, 3 days per week; this is not enforced. Pose landmarks cannot verify load, contact or pain; no weight is prescribed. Tracking pauses during brief visibility gaps and resets after sustained loss or multiple people.
