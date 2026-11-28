@@ -34,7 +34,7 @@ export class BodyTracker {
     const guide=guideFor(exercise,w,h), b=this.box
     const clipped=b.x<0 || b.y<0 || b.right>w || b.bottom>h
     const outside=b.x<guide.x || b.y<guide.y || b.right>guide.x+guide.width || b.bottom>guide.y+guide.height
-    const wanted=clipped?'Move backward to fit inside the frame.':!complete?exercise==='pendulum'?'Keep your selected shoulder, elbow, wrist and hips visible.':'Keep your head, hands and feet visible.':outside?'Move toward the center of the guide.':exercise==='pendulum'?'Pendulum landmarks detected.':'Full body detected.'
+    const wanted=clipped?'Move backward to fit inside the frame.':!complete?(exercise==='pendulum'||exercise==='crossover-arm-stretch')?'Keep your selected shoulder, elbow, wrist and hips visible.':'Keep your head, hands and feet visible.':outside?'Move toward the center of the guide.':(exercise==='pendulum'||exercise==='crossover-arm-stretch')?'Shoulder landmarks detected.':'Full body detected.'
     if(wanted!==this.pending){this.pending=wanted;this.pendingAt=now}
     if(now-this.pendingAt>=300 || this.message.includes('Searching') || this.message.includes('lost')) this.message=wanted
     return {message:this.message,points,box:b,guide,ready:complete&&!clipped,subjectChanged:!!jump}

@@ -184,7 +184,7 @@ def lines_for_person(person, many, counter, ph):
     for rep in attempts:
         m = rep["measured"]
         if first_descent is None:
-            first_descent = m["tempo"]
+            first_descent = m.get("tempo", m.get("hold_s", 0))
         fault = rep["main_fault"]
 
         # 1) Mid-rep shout, the moment the deciding fault appears
