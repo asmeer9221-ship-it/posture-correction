@@ -201,17 +201,20 @@ class Dashboard:
         self.report = report
         exercise = report.get("exercise", "squat")
         self.ex = dict(EXERCISES.get(exercise, EXERCISES["squat"]))
-        self.is_hold = exercise in ("crossover-arm-stretch", "passive-external-rotation", "sleeper-stretch")
+        self.is_guided = exercise == "scapula-setting"
+        self.is_hold = exercise in ("crossover-arm-stretch", "passive-external-rotation", "sleeper-stretch", "scapula-setting")
         self.is_pendulum = exercise == "pendulum"
         self.is_flexion = exercise in ("elbow-flexion", "elbow-extension")
         self.has_attempts = self.is_hold or self.is_pendulum or self.is_flexion
         if self.is_hold:
-            title = {"crossover-arm-stretch": "CROSSOVER HOLD", "passive-external-rotation": "EXTERNAL ROTATION", "sleeper-stretch": "SLEEPER STRETCH"}[exercise]
-            self.ex.update({"title": f"{title} - {report.get('arm', 'left').upper()}",
+            title = {"crossover-arm-stretch": "CROSSOVER HOLD", "passive-external-rotation": "EXTERNAL ROTATION", "sleeper-stretch": "SLEEPER STRETCH", "scapula-setting": "SCAPULA SETTING"}[exercise]
+            self.ex.update({"title": title + (" - GUIDED" if self.is_guided else f" - {report.get('arm', 'left').upper()}"),
                             "angle": "Hold / rest progress", "range": (0, 30),
                             "refs": {0: "start", 15: "15 s", 30: "30 s"}, "gauge": "HOLD / REST",
                             "tags": {"torso": "TORSO", "stability": "STABILITY", "elbow": "ELBOW", None: "NO HOLD"},
                             "focus": {"torso": "Keep your torso steadier", "stability": "Keep your arm steadier", "elbow": "Keep your elbow near your side"}})
+            if self.is_guided:
+                self.ex.update({"angle": "Guided hold progress", "range": (0, 10), "refs": {0: "start", 5: "5 s", 10: "10 s"}, "gauge": "HOLD"})
         elif self.is_flexion:
             self.ex["title"] = f"{exercise.upper().replace('-', ' ')} - {report.get('arm', 'left').upper()}"
         elif self.is_pendulum:
@@ -299,7 +302,7 @@ class Dashboard:
         L.text(self.px + 32, self.top[0] + 26, self.ex["title"], 24, "Bold", anchor="lm")
 
         # static labels
-        labels = ["CLEAN HOLDS" if self.is_hold else "CLEAN REPS", "STABILITY" if self.is_hold else "FORM SCORE", self.ex.get("gauge", "DEPTH")]
+        labels = ["TIMED HOLDS" if self.is_guided else "CLEAN HOLDS" if self.is_hold else "CLEAN REPS", "ASSESSMENT" if self.is_guided else "STABILITY" if self.is_hold else "FORM SCORE", self.ex.get("gauge", "DEPTH")]
         for b, label in zip(self.stat_boxes(), labels):
             L.text(b[0] + 24, b[1] + 26, label, 15, "SemiBold", MUTED, anchor="lm")
         L.text(self.px + 28, self.chart[0] + 34, self.ex["angle"], 22, "SemiBold", anchor="lm")
@@ -318,7 +321,7 @@ class Dashboard:
                 L.circle(lx - w - 14, self.chart[0] + 34, 6, fill=p["rgb"])
                 lx -= w + 40
         else:
-            for name, colour in ((("no hold", BAD), ("good hold", GOOD)) if self.is_hold else (("no rep", BAD), ("good rep", GOOD))):
+            for name, colour in ((("guided", GOOD),) if self.is_guided else (("no hold", BAD), ("good hold", GOOD)) if self.is_hold else (("no rep", BAD), ("good rep", GOOD))):
                 w = L.width_of(name, 15, "Medium")
                 L.text(lx, self.chart[0] + 34, name, 15, "Medium", MUTED, anchor="rm")
                 L.rrect(lx - w - 26, self.chart[0] + 27, lx - w - 12, self.chart[0] + 41, 4,
@@ -434,7 +437,10 @@ class Dashboard:
         x0, y0, x1, y1 = b
         cx, cy, R = (x0 + x1) / 2, y0 + 140, 72
         L.arc(cx, cy, R, 0, 360, FAINT, 14)
-        if allreps:
+        if self.is_guided:
+            L.text(cx, cy - 6, "GUIDED", 22, "Bold", MUTED, anchor="mm")
+            L.text(cx, cy + 24, "not assessed", 14, "Medium", MUTED, anchor="mm")
+        elif allreps:
             prev = np.mean([r["score"] for r in allreps[:-1]]) if len(allreps) > 1 else 0
             target = np.mean([r["score"] for r in allreps])
             shown = prev + (target - prev) * ease((t - allreps[-1]["time_s"]) / 0.6)
@@ -576,22 +582,22 @@ class Dashboard:
             a = ease((t - r["time_s"]) / 0.35)
             lift = (1 - a) * 14
             colour = GOOD if r["valid"] else BAD
-            score_col = GOOD if r["score"] >= 85 else WARN if r["score"] >= 65 else BAD
+            score_col = GOOD if self.is_guided else GOOD if r["score"] >= 85 else WARN if r["score"] >= 65 else BAD
             L.rrect(cx0, cy0 + lift, cx0 + cw, cy0 + ch + lift, 18,
                     fill=with_alpha(mix(CARD, colour, 0.16), a),
                     outline=with_alpha(colour, 0.85 * a), width=2)
             tag = f"P{p['person']} · #{r['rep']}" if self.many else f"{'HOLD' if self.is_hold else 'REP'} {r['rep']}"
             L.text(cx0 + 16, cy0 + 24 + lift, tag, 13, "SemiBold", with_alpha(MUTED, a), anchor="lm")
-            L.text(cx0 + cw / 2, cy0 + ch / 2 + 4 + lift, str(r["score"]), 38, "Bold",
+            L.text(cx0 + cw / 2, cy0 + ch / 2 + 4 + lift, "10s" if self.is_guided else str(r["score"]), 38, "Bold",
                    with_alpha(score_col if r["valid"] else TEXT, a), anchor="mm")
-            word = "GOOD" if r["valid"] else self.ex["tags"].get(r["main_fault"], "NO REP")
+            word = "TIMED" if self.is_guided else "GOOD" if r["valid"] else self.ex["tags"].get(r["main_fault"], "NO REP")
             L.text(cx0 + cw / 2, cy0 + ch - 22 + lift, word, 14, "Bold",
                    with_alpha(colour, a), anchor="mm")
 
     # ---- small overlays on the video
     def draw_view_badge(self, V):
         views = {r["view"] for p in self.people for r in p["reps"]}
-        default_view = "front" if (self.is_hold and self.report.get("exercise") != "sleeper-stretch") or (self.is_pendulum and self.report.get("mode") == "side-to-side") else "side"
+        default_view = "front" if (self.is_hold and self.report.get("exercise") not in ("sleeper-stretch", "scapula-setting")) or (self.is_pendulum and self.report.get("mode") == "side-to-side") else "side"
         label = (" + ".join(sorted(views)) if views else default_view).upper() + " VIEW"
         w = V.width_of(label, 14, "SemiBold") + 32
         V.rrect(self.vx + 18, self.vy + 18, self.vx + 18 + w, self.vy + 52, 17,
@@ -608,7 +614,7 @@ class Dashboard:
             a = ease(age / 0.25) * (1 - ease((age - 1.2) / 0.3))
             colour = GOOD if r["valid"] else BAD
             title = f"{'Hold' if self.is_hold else 'Rep'} {r['rep']}" if r["valid"] else "No rep"
-            sub = f"{r['score']} / 100" if r["valid"] else self.ex["focus"].get(r["main_fault"], "")
+            sub = "Guided · not assessed" if self.is_guided else f"{r['score']} / 100" if r["valid"] else self.ex["focus"].get(r["main_fault"], "")
             if self.many:
                 title = f"P{p['person']} · {title}"
             w = max(V.width_of(title, 24, "Bold"), V.width_of(sub, 15, "Medium")) + 84
@@ -629,11 +635,11 @@ class Dashboard:
         if not reps:
             return
         good = sum(r["valid"] for r in reps)
-        best = max(reps, key=lambda r: r["score"])
+        best = None if self.is_guided else max(reps, key=lambda r: r["score"])
         attempts = [r for p in self.people for r in p.get("attempts", p["reps"])] if self.has_attempts else reps
         faults = Counter(r["main_fault"] for r in attempts if r["main_fault"])
-        focus = self.ex["focus"].get(faults.most_common(1)[0][0], "") if faults else "Great set. Keep it up!"
-        avg = np.mean([r["score"] for r in reps])
+        focus = "Self-confirmed timing; form not assessed" if self.is_guided else self.ex["focus"].get(faults.most_common(1)[0][0], "") if faults else "Great set. Keep it up!"
+        avg = None if self.is_guided else np.mean([r["score"] for r in reps])
 
         w = min(self.vw - 48, 520)
         h = 400
@@ -644,11 +650,12 @@ class Dashboard:
         cx = x + w / 2
         V.text(cx, y + 46, "SET COMPLETE", 16, "Bold", A(GOOD), anchor="mm")
         V.text(cx, y + 128, f"{good}/{len(attempts)}", 92, "Bold", A(TEXT), anchor="mm")
-        V.text(cx, y + 196, "clean holds" if self.is_hold else "clean reps", 18, "Medium", A(MUTED), anchor="mm")
+        V.text(cx, y + 196, "timed holds" if self.is_guided else "clean holds" if self.is_hold else "clean reps", 18, "Medium", A(MUTED), anchor="mm")
         # two mini stats
-        for i, (label, value, colour) in enumerate((
+        stats = (("MODE", "GUIDED", TEXT), ("FORM", "NOT ASSESSED", TEXT)) if self.is_guided else (
                 ("AVG SCORE", f"{avg:.0f}", GOOD if avg >= 85 else WARN if avg >= 65 else BAD),
-                ("BEST HOLD" if self.is_hold else "BEST REP", f"#{best['rep']} · {best['score']}", TEXT))):
+                ("BEST HOLD" if self.is_hold else "BEST REP", f"#{best['rep']} · {best['score']}", TEXT))
+        for i, (label, value, colour) in enumerate(stats):
             mx = x + w * (0.27 + 0.46 * i)
             V.text(mx, y + 244, label, 13, "SemiBold", A(MUTED), anchor="mm")
             V.text(mx, y + 276, value, 28, "Bold", A(colour), anchor="mm")

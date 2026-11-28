@@ -1,6 +1,7 @@
 const valid = (p, w, h) => p && p.every(Number.isFinite) && p[2] >= .4 && p[0] >= 0 && p[0] <= w && p[1] >= 0 && p[1] <= h
 
 export function guideFor(exercise, w, h) {
+  if (exercise === 'scapula-setting') return { x:w*.08, y:h*.15, width:w*.84, height:h*.7 }
   if (['pendulum','elbow-flexion','elbow-extension','crossover-arm-stretch','passive-external-rotation','sleeper-stretch'].includes(exercise)) return { x:w*.08, y:h*.06, width:w*.84, height:h*.88 }
   return exercise === 'pushup' ? { x:w*.08, y:h*.15, width:w*.84, height:h*.7 } : { x:w*.2, y:h*.06, width:w*.6, height:h*.88 }
 }
@@ -30,12 +31,12 @@ export class BodyTracker {
     const groups=exercise==='sleeper-stretch' ? [[11+offset],[23+offset],[13+offset],[15+offset]] : ['crossover-arm-stretch','passive-external-rotation'].includes(exercise) ? [[11],[12],[23],[24],[13+offset],[15+offset]] : ['pendulum','elbow-flexion','elbow-extension'].includes(exercise)
       ? [[11+offset],[13+offset],[15+offset],[23+offset],...(exercise === 'pendulum' && options.mode === 'side-to-side' ? [[12-offset],[24-offset]] : [])]
       : [[0,7,8],[11],[12],[23],[24],[25],[26],[27],[28],[15],[16],[29,31],[30,32]]
-    const complete=groups.every(g=>g.some(i=>valid(points[i],w,h)))
+    const complete=exercise==='scapula-setting' ? [0,1].some(offset=>[11,23,13,15].every(i=>valid(points[i+offset],w,h))) : groups.every(g=>g.some(i=>valid(points[i],w,h)))
     const guide=guideFor(exercise,w,h), b=this.box
     const clipped=b.x<0 || b.y<0 || b.right>w || b.bottom>h
     const outside=b.x<guide.x || b.y<guide.y || b.right>guide.x+guide.width || b.bottom>guide.y+guide.height
     const armExercise=['pendulum','elbow-flexion','elbow-extension','crossover-arm-stretch','passive-external-rotation','sleeper-stretch'].includes(exercise)
-    const wanted=clipped?'Move backward to fit inside the frame.':!complete?armExercise?'Keep your selected shoulder, elbow, wrist and hips visible.':'Keep your head, hands and feet visible.':outside?'Move toward the center of the guide.':armExercise?'Shoulder landmarks detected.':'Full body detected.'
+    const wanted=clipped?'Move backward to fit inside the frame.':!complete?exercise==='scapula-setting'?'Keep one shoulder, hip, elbow and wrist visible.':armExercise?'Keep your selected shoulder, elbow, wrist and hips visible.':'Keep your head, hands and feet visible.':outside?'Move toward the center of the guide.':exercise==='scapula-setting'?'Side landmarks detected.':armExercise?'Shoulder landmarks detected.':'Full body detected.'
     if(wanted!==this.pending){this.pending=wanted;this.pendingAt=now}
     if(now-this.pendingAt>=300 || this.message.includes('Searching') || this.message.includes('lost')) this.message=wanted
     return {message:this.message,points,box:b,guide,ready:complete&&!clipped,subjectChanged:!!jump}

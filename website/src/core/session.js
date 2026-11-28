@@ -1,10 +1,11 @@
 export function summarizeReps(reps) {
   const total = reps.length
   const bad = reps.filter(rep => rep.category === 'Bad').length
-  const good = total - bad
-  return { total, good, bad, goodPercent: total ? good * 100 / total : 0,
-    badPercent: total ? bad * 100 / total : 0,
-    score: total ? Math.round(reps.reduce((sum, rep) => sum + rep.score, 0) / total) : '—' }
+  const rated = reps.filter(rep => typeof rep.score === 'number' && Number.isFinite(rep.score))
+  const good = rated.length - bad
+  return { total, good, bad, goodPercent: rated.length ? good * 100 / rated.length : 0,
+    badPercent: rated.length ? bad * 100 / rated.length : 0,
+    score: rated.length ? Math.round(rated.reduce((sum, rep) => sum + rep.score, 0) / rated.length) : '—' }
 }
 
 // The body tracker governs the overlay; the exercise tracker checks the

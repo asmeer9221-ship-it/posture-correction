@@ -1,3 +1,4 @@
+import { ScapulaSettingTracker } from './scapula-setting-tracker.js'
 import { ElbowExtensionTracker } from './elbow-extension-tracker.js'
 import { SleeperStretchTracker } from './sleeper-tracker.js'
 import { CrossoverTracker } from './crossover-tracker.js'
@@ -9,7 +10,7 @@ import { MIN_REP_SCORE, categoryFor } from './rep-quality.js'
 export { MIN_REP_SCORE, categoryFor } from './rep-quality.js'
 
 export function createExerciseTracker(exercise, options = {}) {
-  const trackers = { 'sleeper-stretch': SleeperStretchTracker, pendulum: PendulumTracker, 'crossover-arm-stretch': CrossoverTracker,
+  const trackers = { 'scapula-setting': ScapulaSettingTracker, 'sleeper-stretch': SleeperStretchTracker, pendulum: PendulumTracker, 'crossover-arm-stretch': CrossoverTracker,
     'passive-external-rotation': ExternalRotationTracker, 'elbow-flexion': ElbowFlexionTracker, 'elbow-extension': ElbowExtensionTracker }
   const Tracker = trackers[exercise]
   return Tracker ? new Tracker(options) : new ExerciseTracker(exercise)

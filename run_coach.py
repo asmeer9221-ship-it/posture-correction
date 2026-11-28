@@ -25,17 +25,28 @@ def run(*args):
 def main():
     ap = argparse.ArgumentParser(description="AI coach: one video in, coached dashboard out.")
     ap.add_argument("video")
-    ap.add_argument("--exercise", choices=["squat", "pushup", "pendulum", "crossover-arm-stretch", "passive-external-rotation", "sleeper-stretch", "elbow-flexion", "elbow-extension"], default="squat")
+    ap.add_argument("--exercise", choices=["squat", "pushup", "pendulum", "crossover-arm-stretch", "passive-external-rotation", "sleeper-stretch", "elbow-flexion", "elbow-extension", "scapula-setting"], default="squat")
     ap.add_argument("--arm", choices=["left", "right"], default="left", help="moving arm for shoulder and arm exercises")
     ap.add_argument("--mode", choices=["forward-backward", "side-to-side"], default="forward-backward", help="pendulum movement")
     ap.add_argument("--people", type=int, default=2, help="max people to track (default 2)")
     ap.add_argument("--voice", default=None, help="edge-tts voice, e.g. en-GB-RyanNeural")
     ap.add_argument("--no-voice", action="store_true", help="skip the spoken coach")
     ap.add_argument("--no-music", action="store_true", help="drop the clip's own sound")
+    ap.add_argument("--hold-starts", help="comma-separated self-confirmed scapula hold starts in seconds")
     a = ap.parse_args()
+    if a.exercise == "scapula-setting":
+        from scapula_setting_form_score import parse_hold_starts
+        try:
+            parse_hold_starts(a.hold_starts)
+        except ValueError as exc:
+            ap.error(str(exc))
+    elif a.hold_starts is not None:
+        ap.error("--hold-starts is only valid for scapula-setting")
 
-    analysis = {"squat": "step3_form_score.py", "pushup": "pushup_form_score.py", "pendulum": "pendulum_form_score.py", "elbow-flexion": "elbow_flexion_form_score.py", "elbow-extension": "elbow_extension_form_score.py", "crossover-arm-stretch": "crossover_form_score.py", "passive-external-rotation": "external_rotation_form_score.py", "sleeper-stretch": "sleeper_form_score.py"}[a.exercise]
+    analysis = {"scapula-setting": "scapula_setting_form_score.py", "squat": "step3_form_score.py", "pushup": "pushup_form_score.py", "pendulum": "pendulum_form_score.py", "elbow-flexion": "elbow_flexion_form_score.py", "elbow-extension": "elbow_extension_form_score.py", "crossover-arm-stretch": "crossover_form_score.py", "passive-external-rotation": "external_rotation_form_score.py", "sleeper-stretch": "sleeper_form_score.py"}[a.exercise]
     options = ["--arm", a.arm, "--mode", a.mode] if a.exercise == "pendulum" else ["--arm", a.arm] if a.exercise in ("elbow-flexion", "elbow-extension", "crossover-arm-stretch", "passive-external-rotation", "sleeper-stretch") else []
+    if a.exercise == "scapula-setting":
+        options = ["--hold-starts", a.hold_starts]
     run(analysis, a.video, str(a.people), *options)
 
     name = os.path.splitext(os.path.basename(a.video))[0]

@@ -7,6 +7,15 @@ import run_coach
 
 
 class ExerciseRoutingTests(unittest.TestCase):
+    def test_scapula_routes_annotated_starts_and_rejects_missing(self):
+        with patch.object(sys, "argv", ["run_coach.py", "unused.mp4", "--exercise", "scapula-setting", "--hold-starts", "0,12"]), patch.object(run_coach, "run", side_effect=RuntimeError("runner reached")) as call:
+            with self.assertRaisesRegex(RuntimeError, "runner reached"):
+                run_coach.main()
+        call.assert_called_once_with("scapula_setting_form_score.py", "unused.mp4", "2", "--hold-starts", "0,12")
+        with patch.object(sys, "argv", ["run_coach.py", "unused.mp4", "--exercise", "scapula-setting"]):
+            with self.assertRaises(SystemExit):
+                run_coach.main()
+
     def test_each_added_exercise_routes_to_its_runner_with_selected_arm(self):
         runners = {"elbow-extension": "elbow_extension_form_score.py","sleeper-stretch": "sleeper_form_score.py",
                    "crossover-arm-stretch": "crossover_form_score.py",

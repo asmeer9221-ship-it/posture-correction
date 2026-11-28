@@ -1,5 +1,8 @@
 // Shared selector entries keep every merged tracker reachable in the browser.
 export const EXERCISE_OPTIONS = [
+  { id: 'scapula-setting', label: 'Scapula setting', target: 'Guided shoulder hold', icon: '↔', guided: true, hold: true, holdSeconds: 10,
+    tip: 'side view; shoulder, hip, elbow and wrist visible',
+    setup: 'Lie face down with arms by your sides. Gently draw your shoulder blades together and down, ease halfway, and hold for 10 seconds. Relax and repeat 10 times. Keep your neck relaxed. The timer is self-confirmed; the camera cannot verify shoulder blade movement.' },
   { id: 'squat', label: 'Squat', target: 'Lower body', icon: '⌁', tip: 'hips, knees & ankles visible', setup: 'Position your full body inside the frame.' },
   { id: 'pushup', label: 'Push-up', target: 'Upper body', icon: '↗', tip: 'side view, hands & toes on floor', setup: 'Use a side view near floor level. Keep your hands, hips, legs and toes visible.' },
   { id: 'pendulum', label: 'Pendulum', target: 'Shoulder', icon: '↔', arm: true },

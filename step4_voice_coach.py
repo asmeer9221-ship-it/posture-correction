@@ -123,6 +123,8 @@ PUSHUP_FOCUS = {
 
 def phrases(report):
     """The words the coach uses, for the exercise in the report."""
+    if report.get("exercise") == "scapula-setting":
+        return {"guided": True, "attempts": True, "unit": "holds"}
     if report.get("exercise") == "elbow-extension":
         tips = {"range": ["extend through a comfortable range."], "elbow": ["keep your upper arm elevated and steady."],
                 "torso": ["keep your torso steady."], "tempo": ["lower slowly and with control."]}
@@ -192,6 +194,11 @@ def lines_for_person(person, many, counter, ph):
     """What the coach says to one person, and when. Every line has a target
     time; count lines also have a short version used when reps come fast."""
     who = f"Person {person['person']}, " if many else ""
+    if ph.get("guided"):
+        return [{"time_s": max(0.0, r["time_s"] - COUNT_LEAD_S), "priority": 2,
+                 "style": "count", "text": f"{who}Timed hold {r['rep']} complete. Relax.",
+                 "short": f"{who}Hold {r['rep']} complete."}
+                for r in person.get("attempts", person["reps"]) if r["valid"]]
     lines, good, streak, deepest = [], 0, 0, None
     first_descent = None
     last_tip = {}                 # fault -> the good-rep number it was last mentioned on
@@ -259,6 +266,9 @@ def lines_for_person(person, many, counter, ph):
 def summary_line(report):
     ph = phrases(report)
     people = report["people"]
+    if ph.get("guided"):
+        total = sum(len(p["reps"]) for p in people)
+        return f"Set done. {say_number(total).capitalize()} timed holds completed. Form was not assessed."
     attempts = [p.get("attempts", p["reps"]) if ph.get("attempts") else p["reps"] for p in people]
     faults = Counter(r["main_fault"] for reps in attempts for r in reps if r["main_fault"])
     if len(people) == 1:

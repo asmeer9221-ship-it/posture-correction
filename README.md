@@ -170,3 +170,15 @@ The camera uses visible forearm lowering and stability as an image-plane proxy; 
 ### Elbow extension
 
 Choose the moving arm and use a side or slightly oblique view with the shoulder, hip, elbow and wrist visible. Stand tall with the upper arm raised, elbow bent and weight behind the head; support the upper arm with the other hand. Hold that starting pose briefly, extend overhead, hold for two observed seconds, then lower slowly to the bent start. Keep the abdomen tight and avoid arching. The tracker estimates visible motion only; it cannot verify load, hand support, abdominal activation, or back arch.
+
+### Scapula setting: guided timer
+
+Lie face down with your arms by your sides. Gently draw your shoulder blades together and down, ease halfway, and hold for 10 seconds with your neck relaxed. Relax and repeat 10 times. In the browser, select **Scapula setting**, start the camera session, then use **Start 10s hold** and **Relax / next hold** for each repetition. The camera only checks coarse visible positioning; it cannot verify that you are face down or that your shoulder blades moved. Holds are self-confirmed timed completions, with no form score.
+
+For recorded video, provide manually confirmed start times in seconds, separated by commas, strictly more than 10 seconds apart:
+
+```sh
+python run_coach.py videos/holds.mp4 --exercise scapula-setting --hold-starts 0,15,30
+```
+
+Each timestamp is used once. Missing or invalid positioning pauses the timer, and prolonged tracking loss cancels that unfinished hold rather than automatically retrying.
