@@ -164,7 +164,7 @@ export default function App() {
           <div className="camera-note"><ShieldCheck size={15}/><span>Your video stays on this device. Frames are processed locally and never uploaded.</span></div>
         </div>
 
-        <aside className="coach-column">
+        <aside className="coach-column" tabIndex={0} aria-label="Exercise controls and session">
           <div className="panel exercise-panel">
             <div className="panel-label">CHOOSE YOUR MOVEMENT <ChevronDown size={14}/></div>
             <div className="exercise-switch">{EXERCISE_OPTIONS.map(option => <button key={option.id} disabled={status!=='ready'} className={exercise===option.id?'exercise-option chosen':'exercise-option'} aria-pressed={exercise===option.id} onClick={()=>selectExercise(option.id)}>
