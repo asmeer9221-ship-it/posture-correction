@@ -142,3 +142,9 @@ Lunges and pull-ups · per-person calibration · fatigue detection · a learned 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Crossover arm stretch
+
+Select **Crossover arm stretch** and the anatomical left or right arm (the preview is mirrored). Face the camera with both shoulders and hips and the selected elbow and wrist visible. Bring the upper arm across the chest and hold steadily for 30 observed seconds. Release the arm and rest for 30 observed seconds before another hold. The reference program suggests four holds per side; this is guidance rather than an enforced prescription. Tracking pauses during missing frames, and prolonged loss or multiple people cancels an unfinished hold. A completed hold is counted only once and only when its observable stability score is at least 60. The score describes visible upper-arm and torso stability, not hand pressure, contact, pain, passive force, or clinical range of motion.
+
+For an offline video inside the project, run `python run_coach.py videos/stretch.mp4 --exercise crossover-arm-stretch --arm left`. Use a separate set for the other arm. The dashboard charts observed hold and released-rest progress in seconds. The same visibility and tracking limitations apply to video analysis.

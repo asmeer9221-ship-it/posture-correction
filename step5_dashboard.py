@@ -192,8 +192,11 @@ class Dashboard:
     def __init__(self, report, video_w, video_h):
         self.report = report
         self.ex = dict(EXERCISES.get(report.get("exercise", "squat"), EXERCISES["squat"]))
-        self.is_pendulum = report.get("exercise") == "pendulum"
-        if self.is_pendulum:
+        self.is_hold = report.get("exercise") == "crossover-arm-stretch"
+        self.is_pendulum = report.get("exercise") == "pendulum" or self.is_hold
+        if self.is_hold:
+            self.ex.update({"title": f"CROSSOVER HOLD · {report.get('arm', 'left').upper()}", "angle": "Hold / rest progress", "range": (0, 30), "refs": {0: "start", 15: "15 s", 30: "30 s"}, "gauge": "HOLD / REST", "tags": {"torso": "TORSO", "stability": "STABILITY", None: "NO HOLD"}, "focus": {"torso": "Keep your torso steadier", "stability": "Keep your upper arm steadier"}})
+        elif self.is_pendulum:
             mode = "FORWARD/BACK" if report.get("mode") == "forward-backward" else "SIDE TO SIDE"
             self.ex["title"] = f"PENDULUM · {report.get('arm', 'left').upper()} · {mode}"
         self.range_bottom, self.range_top = self.ex.get("range", (ANGLE_BOTTOM, ANGLE_TOP))
@@ -278,11 +281,11 @@ class Dashboard:
         L.text(self.px + 32, self.top[0] + 26, self.ex["title"], 24, "Bold", anchor="lm")
 
         # static labels
-        labels = ["CLEAN REPS", "FORM SCORE", self.ex.get("gauge", "DEPTH")]
+        labels = ["CLEAN HOLDS" if self.is_hold else "CLEAN REPS", "STABILITY" if self.is_hold else "FORM SCORE", self.ex.get("gauge", "DEPTH")]
         for b, label in zip(self.stat_boxes(), labels):
             L.text(b[0] + 24, b[1] + 26, label, 15, "SemiBold", MUTED, anchor="lm")
         L.text(self.px + 28, self.chart[0] + 34, self.ex["angle"], 22, "SemiBold", anchor="lm")
-        L.text(self.chipbox[0] + 28, self.chipbox[1] + 34, "Rep breakdown", 22, "SemiBold",
+        L.text(self.chipbox[0] + 28, self.chipbox[1] + 34, "Hold breakdown" if self.is_hold else "Rep breakdown", 22, "SemiBold",
                anchor="lm")
         for a, name in self.ex["refs"].items():
             L.text(self.ax0 - 12, self.Y(a), name, 14, "Medium", MUTED, anchor="rm")
@@ -297,7 +300,7 @@ class Dashboard:
                 L.circle(lx - w - 14, self.chart[0] + 34, 6, fill=p["rgb"])
                 lx -= w + 40
         else:
-            for name, colour in (("no rep", BAD), ("good rep", GOOD)):
+            for name, colour in ((("no hold", BAD), ("good hold", GOOD)) if self.is_hold else (("no rep", BAD), ("good rep", GOOD))):
                 w = L.width_of(name, 15, "Medium")
                 L.text(lx, self.chart[0] + 34, name, 15, "Medium", MUTED, anchor="rm")
                 L.rrect(lx - w - 26, self.chart[0] + 27, lx - w - 12, self.chart[0] + 41, 4,
@@ -407,7 +410,7 @@ class Dashboard:
             cx, cy = x0 + 30 + (i % 6) * 34, y1 - 52 + (i // 6) * 26
             L.circle(cx, cy, 9, fill=GOOD if r["valid"] else BAD)
         if not dots:
-            L.text(x0 + 24, y1 - 52, "waiting for rep 1", 15, "Medium", MUTED, anchor="lm")
+            L.text(x0 + 24, y1 - 52, "waiting for hold 1" if self.is_hold else "waiting for rep 1", 15, "Medium", MUTED, anchor="lm")
 
         # 2) form score ring, counting up as reps finish
         x0, y0, x1, y1 = b
@@ -436,7 +439,7 @@ class Dashboard:
         L.arc(cx, cy, R, 180, 360, FAINT, 16)
         if not self.is_pendulum:
             L.arc(cx, cy, R, pos(PARALLEL), 360, with_alpha(GOOD, 0.85), 16)
-        L.text(x1 - 24, y0 + 26, "offset" if self.is_pendulum else "target", 13, "Medium", GOOD, anchor="rm")
+        L.text(x1 - 24, y0 + 26, "seconds" if self.is_hold else "offset" if self.is_pendulum else "target", 13, "Medium", GOOD, anchor="rm")
         for k, p in enumerate(self.people):
             angle = self.live_angle(p, t)
             if angle is None:
@@ -447,7 +450,7 @@ class Dashboard:
             L.line([(cx, cy), tip], colour, 5)
             L.circle(*tip, 6, fill=colour)
             if k == 0:
-                L.text(cx, cy + 38, f"{angle:.0f}°", 34, "Bold", anchor="mm")
+                L.text(cx, cy + 38, f"{angle:.0f}s" if self.is_hold else f"{angle:.0f}°", 34, "Bold", anchor="mm")
         L.circle(cx, cy, 10, fill=TEXT)
 
     # ---- chart (line + glow + gradient fill, drawn straight on the canvas)
@@ -541,8 +544,8 @@ class Dashboard:
 
         allreps = [r for reps in done for r in reps]
         if allreps:
-            tempo = np.mean([r["measured"]["tempo"] for r in allreps])
-            L.text(bx1 - 28, by0 + 34, f"avg lowering {tempo:.1f}s",
+            tempo = np.mean([r["measured"]["hold_s" if self.is_hold else "tempo"] for r in allreps])
+            L.text(bx1 - 28, by0 + 34, f"avg hold {tempo:.1f}s" if self.is_hold else f"avg lowering {tempo:.1f}s",
                    15, "Medium", MUTED, anchor="rm")
 
         for slot in range(cols * 2):
@@ -559,7 +562,7 @@ class Dashboard:
             L.rrect(cx0, cy0 + lift, cx0 + cw, cy0 + ch + lift, 18,
                     fill=with_alpha(mix(CARD, colour, 0.16), a),
                     outline=with_alpha(colour, 0.85 * a), width=2)
-            tag = f"P{p['person']} · #{r['rep']}" if self.many else f"REP {r['rep']}"
+            tag = f"P{p['person']} · #{r['rep']}" if self.many else f"{'HOLD' if self.is_hold else 'REP'} {r['rep']}"
             L.text(cx0 + 16, cy0 + 24 + lift, tag, 13, "SemiBold", with_alpha(MUTED, a), anchor="lm")
             L.text(cx0 + cw / 2, cy0 + ch / 2 + 4 + lift, str(r["score"]), 38, "Bold",
                    with_alpha(score_col if r["valid"] else TEXT, a), anchor="mm")
@@ -570,7 +573,7 @@ class Dashboard:
     # ---- small overlays on the video
     def draw_view_badge(self, V):
         views = {r["view"] for p in self.people for r in p["reps"]}
-        default_view = "front" if self.is_pendulum and self.report.get("mode") == "side-to-side" else "side"
+        default_view = "front" if self.is_hold or self.is_pendulum and self.report.get("mode") == "side-to-side" else "side"
         label = (" + ".join(sorted(views)) if views else default_view).upper() + " VIEW"
         w = V.width_of(label, 14, "SemiBold") + 32
         V.rrect(self.vx + 18, self.vy + 18, self.vx + 18 + w, self.vy + 52, 17,
@@ -586,7 +589,7 @@ class Dashboard:
             age = t - r["time_s"]
             a = ease(age / 0.25) * (1 - ease((age - 1.2) / 0.3))
             colour = GOOD if r["valid"] else BAD
-            title = f"Rep {r['rep']}" if r["valid"] else "No rep"
+            title = f"{'Hold' if self.is_hold else 'Rep'} {r['rep']}" if r["valid"] else "No rep"
             sub = f"{r['score']} / 100" if r["valid"] else self.ex["focus"].get(r["main_fault"], "")
             if self.many:
                 title = f"P{p['person']} · {title}"
@@ -623,11 +626,11 @@ class Dashboard:
         cx = x + w / 2
         V.text(cx, y + 46, "SET COMPLETE", 16, "Bold", A(GOOD), anchor="mm")
         V.text(cx, y + 128, f"{good}/{len(attempts)}", 92, "Bold", A(TEXT), anchor="mm")
-        V.text(cx, y + 196, "clean reps", 18, "Medium", A(MUTED), anchor="mm")
+        V.text(cx, y + 196, "clean holds" if self.is_hold else "clean reps", 18, "Medium", A(MUTED), anchor="mm")
         # two mini stats
         for i, (label, value, colour) in enumerate((
                 ("AVG SCORE", f"{avg:.0f}", GOOD if avg >= 85 else WARN if avg >= 65 else BAD),
-                ("BEST REP", f"#{best['rep']} · {best['score']}", TEXT))):
+                ("BEST HOLD" if self.is_hold else "BEST REP", f"#{best['rep']} · {best['score']}", TEXT))):
             mx = x + w * (0.27 + 0.46 * i)
             V.text(mx, y + 244, label, 13, "SemiBold", A(MUTED), anchor="mm")
             V.text(mx, y + 276, value, 28, "Bold", A(colour), anchor="mm")

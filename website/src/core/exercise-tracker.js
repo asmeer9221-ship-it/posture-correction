@@ -1,10 +1,11 @@
+import { CrossoverTracker } from './crossover-tracker.js'
 import { SIDES, Smoother, angle, distance, joint, penalty } from './geometry.js'
 import { PendulumTracker } from './pendulum-tracker.js'
 import { MIN_REP_SCORE, categoryFor } from './rep-quality.js'
 export { MIN_REP_SCORE, categoryFor } from './rep-quality.js'
 
 export function createExerciseTracker(exercise, options = {}) {
-  return exercise === 'pendulum' ? new PendulumTracker(options) : new ExerciseTracker(exercise)
+  return exercise === 'crossover-arm-stretch' ? new CrossoverTracker(options) : exercise === 'pendulum' ? new PendulumTracker(options) : new ExerciseTracker(exercise)
 }
 
 // Ankles provide the lower-leg reference for a knee angle. MediaPipe has no

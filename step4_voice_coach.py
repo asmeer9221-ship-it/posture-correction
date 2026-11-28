@@ -123,6 +123,11 @@ PUSHUP_FOCUS = {
 
 def phrases(report):
     """The words the coach uses, for the exercise in the report."""
+    if report.get("exercise") == "crossover-arm-stretch":
+        tips = {"torso": ["keep your torso steadier."], "stability": ["keep your upper arm steadier."]}
+        return {"shout": {}, "fix": {**tips, None: ["Keep the hold steady."]},
+                "tip": tips, "focus": {"torso": "a steadier torso", "stability": "a steadier upper arm"},
+                "unit": "holds", "attempts": True, "depth_praise": False}
     if report.get("exercise") == "pendulum":
         tips = {"elbow": ["keep your elbow angle steady."],
                 "torso": ["keep your torso steadier."],
@@ -177,7 +182,7 @@ def lines_for_person(person, many, counter, ph):
     for rep in attempts:
         m = rep["measured"]
         if first_descent is None:
-            first_descent = m["tempo"]
+            first_descent = m.get("tempo", m.get("hold_s", 0))
         fault = rep["main_fault"]
 
         # 1) Mid-rep shout, the moment the deciding fault appears
