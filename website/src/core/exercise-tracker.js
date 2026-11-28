@@ -1,4 +1,11 @@
 import { SIDES, Smoother, angle, distance, joint, penalty } from './geometry.js'
+import { PendulumTracker } from './pendulum-tracker.js'
+import { MIN_REP_SCORE, categoryFor } from './rep-quality.js'
+export { MIN_REP_SCORE, categoryFor } from './rep-quality.js'
+
+export function createExerciseTracker(exercise, options = {}) {
+  return exercise === 'pendulum' ? new PendulumTracker(options) : new ExerciseTracker(exercise)
+}
 
 // Ankles provide the lower-leg reference for a knee angle. MediaPipe has no
 // separate waist joint: its hip landmarks represent the pelvis.
@@ -6,7 +13,6 @@ export const EXERCISE_JOINTS = {
   squat: ['hip', 'knee', 'ankle'],
   pushup: ['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle', 'foot'],
 }
-export const categoryFor = score => score >= 85 ? 'Best' : score >= 60 ? 'Good' : 'Bad'
 const visible = (p, w, h, confidence = .4) => Array.isArray(p) && p.slice(0,3).length === 3 &&
   p.slice(0,3).every(Number.isFinite) && p[2] >= confidence && p[0] >= 0 && p[0] <= w && p[1] >= 0 && p[1] <= h
 
@@ -139,15 +145,18 @@ export class ExerciseTracker {
       }
       if(time-p.start > 15) this.pending=null
       else if(top) {
-        // Count shallow/poor-form reps too; only tiny jitter and physically
-        // implausible flashes are ignored. Depth affects quality, not count.
+        // First recognize a completed movement, then require the minimum
+        // quality score before emitting or recording a counted rep.
         const excursion = this.exercise==='pushup'
           ? p.min <= 125 && ref.angle-p.min >= 40 && p.maxChestDrop >= .04
           : ref.view === 'front' ? p.maxDrop > .10 : ref.angle-p.min >= 25
         if(excursion && time-p.start >= .3 && (this.exercise !== 'squat' || p.maxDrop >= .05)) {
-          rep=this.score(p,time,ref.view)
-          this.coach.reps.push(rep)
-          this.feedback={cue:rep.cue,until:time+2}
+          const attempt=this.score(p,time,ref.view)
+          if (attempt.score >= MIN_REP_SCORE) {
+            rep=attempt
+            this.coach.reps.push(rep)
+          }
+          this.feedback={cue:rep ? rep.cue : `Not counted. ${attempt.cue.replace(/^Bad rep\. /, '')}`,until:time+2}
         }
         this.pending=null
       }

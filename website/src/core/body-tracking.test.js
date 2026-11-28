@@ -21,3 +21,11 @@ test('truncation is not considered full body and guides suit each exercise',()=>
   assert.equal(t.update([p],W,H,100,'squat').ready,false)
   assert.ok(guideFor('pushup',W,H).width>guideFor('squat',W,H).width)
 })
+test('pendulum guide accepts a visible selected arm and hips without demanding the support hand or face',()=>{
+  const p=Array.from({length:33},()=>[0,0,0])
+  for(const [i,x,y] of [[11,450,250],[13,450,350],[15,450,450],[23,600,270]]) p[i]=[x,y,.9]
+  const t=new BodyTracker()
+  assert.equal(t.update([p],W,H,100,'pendulum',{arm:'left',mode:'forward-backward'}).ready,true)
+  assert.equal(t.update([p],W,H,200,'pendulum',{arm:'right',mode:'forward-backward'}).ready,false)
+  assert.equal(t.update([p],W,H,300,'pendulum',{arm:'left',mode:'side-to-side'}).ready,false)
+})

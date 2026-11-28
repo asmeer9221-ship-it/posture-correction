@@ -123,6 +123,15 @@ PUSHUP_FOCUS = {
 
 def phrases(report):
     """The words the coach uses, for the exercise in the report."""
+    if report.get("exercise") == "pendulum":
+        tips = {"elbow": ["keep your elbow angle steady."],
+                "torso": ["keep your torso steadier."],
+                "tempo": ["use a slow, even swing."],
+                "consistency": ["keep your swings even."]}
+        return {"shout": {}, "fix": {**tips, None: ["Complete a controlled swing."]},
+                "tip": tips, "focus": {"elbow": "a steady elbow angle", "torso": "a steadier torso",
+                                        "tempo": "slow, even swings", "consistency": "consistent swings"},
+                "unit": "swings", "attempts": True, "depth_praise": False}
     if report.get("exercise") == "pushup":
         return {"shout": PUSHUP_SHOUT, "fix": PUSHUP_FIX, "tip": PUSHUP_TIP,
                 "focus": PUSHUP_FOCUS, "unit": "push-ups"}
@@ -164,7 +173,8 @@ def lines_for_person(person, many, counter, ph):
     first_descent = None
     last_tip = {}                 # fault -> the good-rep number it was last mentioned on
 
-    for rep in person["reps"]:
+    attempts = person.get("attempts", person["reps"]) if ph.get("attempts") else person["reps"]
+    for rep in attempts:
         m = rep["measured"]
         if first_descent is None:
             first_descent = m["tempo"]
@@ -194,7 +204,7 @@ def lines_for_person(person, many, counter, ph):
         streak = streak + 1 if rep["score"] >= 85 else 0
         count = say_number(good)
         count = count if who else count.capitalize()
-        depth = m["depth"]
+        depth = m.get("depth")
         short = f"{who}{count}."
 
         if lf:                                    # just shouted at: count, no praise
@@ -205,7 +215,7 @@ def lines_for_person(person, many, counter, ph):
             last_tip[fault] = good                # don't nag: once every 3 reps at most
             text, priority = f"{who}{count}, {pick(ph['tip'][fault], counter['tip'])}", 2
             counter["tip"] += 1
-        elif deepest is not None and depth < deepest - 5:
+        elif ph.get("depth_praise", True) and deepest is not None and depth is not None and depth < deepest - 5:
             text, priority = f"{who}{count}. Deepest one yet!", 2
         elif streak == 3:
             text, priority = f"{who}{count}. Three clean in a row!", 2
@@ -216,7 +226,8 @@ def lines_for_person(person, many, counter, ph):
             counter["praise"] += 1
         if many and priority == 2:
             priority = 1                          # two people: corrections matter more
-        deepest = depth if deepest is None else min(deepest, depth)
+        if depth is not None:
+            deepest = depth if deepest is None else min(deepest, depth)
         lines.append({"time_s": max(0.0, rep["time_s"] - COUNT_LEAD_S), "priority": priority,
                       "style": "count", "text": text, "short": short})
     return lines
@@ -225,14 +236,15 @@ def lines_for_person(person, many, counter, ph):
 def summary_line(report):
     ph = phrases(report)
     people = report["people"]
-    faults = Counter(r["main_fault"] for p in people for r in p["reps"] if r["main_fault"])
+    attempts = [p.get("attempts", p["reps"]) if ph.get("attempts") else p["reps"] for p in people]
+    faults = Counter(r["main_fault"] for reps in attempts for r in reps if r["main_fault"])
     if len(people) == 1:
-        reps = people[0]["reps"]
+        reps = attempts[0]
         good = sum(r["valid"] for r in reps)
         text = f"Set done. {say_number(good).capitalize()} clean out of {say_number(len(reps))}."
     else:
-        parts = [f"Person {p['person']}, {say_number(sum(r['valid'] for r in p['reps']))} "
-                 f"out of {say_number(len(p['reps']))}." for p in people]
+        parts = [f"Person {p['person']}, {say_number(sum(r['valid'] for r in reps))} "
+                 f"out of {say_number(len(reps))}." for p, reps in zip(people, attempts)]
         text = "Set done. " + " ".join(parts)
     avg = [p["average_score"] for p in people if p["average_score"] is not None]
     if faults:
@@ -257,7 +269,7 @@ def write_lines(report):
     if first >= 1.2:
         lines.append({"time_s": max(0.0, first - 1.2), "priority": 1, "style": "shout",
                       "text": "Let's go!"})
-    last = max(r["time_s"] for p in people for r in p["reps"])
+    last = max(r["time_s"] for p in people for r in (p.get("attempts", p["reps"]) if ph.get("attempts") else p["reps"]))
     lines.append({"time_s": last + 0.6, "priority": 4, "style": "say",
                   "text": summary_line(report)})
     return sorted(lines, key=lambda l: l["time_s"])

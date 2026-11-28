@@ -1,12 +1,13 @@
 const valid = (p, w, h) => p && p.every(Number.isFinite) && p[2] >= .4 && p[0] >= 0 && p[0] <= w && p[1] >= 0 && p[1] <= h
 
 export function guideFor(exercise, w, h) {
+  if (exercise === 'pendulum') return { x:w*.08, y:h*.06, width:w*.84, height:h*.88 }
   return exercise === 'pushup' ? { x:w*.08, y:h*.15, width:w*.84, height:h*.7 } : { x:w*.2, y:h*.06, width:w*.6, height:h*.88 }
 }
 
 export class BodyTracker {
   constructor() { this.box = null; this.last = null; this.state = 'searching'; this.changed = 0; this.message = 'Searching for person…'; this.pending = this.message; this.pendingAt = 0 }
-  update(bodies, w, h, now, exercise) {
+  update(bodies, w, h, now, exercise, options = {}) {
     if (bodies.length !== 1) {
       const message = bodies.length > 1 ? 'Multiple people detected. Please exercise alone.' : this.last && now-this.last < 800 ? 'Tracking lost. Searching again…' : 'Searching for person…'
       if (!this.last || now-this.last >= 800 || bodies.length > 1) this.box = null
@@ -14,7 +15,7 @@ export class BodyTracker {
       return { message, points:null, box:null, ready:false, guide:guideFor(exercise,w,h) }
     }
     const points = bodies[0], good = points.filter(p => valid(p,w,h))
-    if (good.length < 4 || ![11,12,23,24].some(i => valid(points[i],w,h))) return this.update([],w,h,now,exercise)
+    if (good.length < 4 || ![11,12,23,24].some(i => valid(points[i],w,h))) return this.update([],w,h,now,exercise,options)
     const xs=good.map(p=>p[0]), ys=good.map(p=>p[1]), pad=Math.max(w,h)*.04
     const next={x:Math.min(...xs)-pad,y:Math.min(...ys)-pad,right:Math.max(...xs)+pad,bottom:Math.max(...ys)+pad}
     const previous = this.box
@@ -25,12 +26,15 @@ export class BodyTracker {
       this.box[key]=previous[key]+(next[key]-previous[key])*(expand?.7:.18)
     }
     this.last=now
-    const groups=[[0,7,8],[11],[12],[23],[24],[25],[26],[27],[28],[15],[16],[29,31],[30,32]]
+    const offset = options.arm === 'right' ? 1 : 0
+    const groups=exercise === 'pendulum'
+      ? [[11+offset],[13+offset],[15+offset],[23+offset],...(options.mode === 'side-to-side' ? [[12-offset],[24-offset]] : [])]
+      : [[0,7,8],[11],[12],[23],[24],[25],[26],[27],[28],[15],[16],[29,31],[30,32]]
     const complete=groups.every(g=>g.some(i=>valid(points[i],w,h)))
     const guide=guideFor(exercise,w,h), b=this.box
     const clipped=b.x<0 || b.y<0 || b.right>w || b.bottom>h
     const outside=b.x<guide.x || b.y<guide.y || b.right>guide.x+guide.width || b.bottom>guide.y+guide.height
-    const wanted=clipped?'Move backward to fit your complete body.':!complete?'Keep your head, hands and feet visible.':outside?'Move toward the center of the guide.':'Full body detected.'
+    const wanted=clipped?'Move backward to fit inside the frame.':!complete?exercise==='pendulum'?'Keep your selected shoulder, elbow, wrist and hips visible.':'Keep your head, hands and feet visible.':outside?'Move toward the center of the guide.':exercise==='pendulum'?'Pendulum landmarks detected.':'Full body detected.'
     if(wanted!==this.pending){this.pending=wanted;this.pendingAt=now}
     if(now-this.pendingAt>=300 || this.message.includes('Searching') || this.message.includes('lost')) this.message=wanted
     return {message:this.message,points,box:b,guide,ready:complete&&!clipped,subjectChanged:!!jump}

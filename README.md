@@ -1,6 +1,6 @@
-# 🏋️ AI Squat & Push-up Coach
+# 🏋️ AI Squat, Push-up & Pendulum Coach
 
-An AI coach that watches a **squat or push-up** video, **counts reps, scores your form, rejects bad reps, and talks you through the set**, then renders everything into a live analytics dashboard.
+An AI coach that watches a **squat, push-up or pendulum** video, **counts reps, scores your movement, rejects bad reps, and talks you through the set**, then renders everything into an analytics dashboard. The `website` directory also contains a live browser coach.
 
 Runs on a normal laptop CPU. No GPU, no app, just a video.
 
@@ -14,7 +14,7 @@ Runs on a normal laptop CPU. No GPU, no app, just a video.
 - **Scores every rep out of 100** on depth, form and tempo
 - **Says "no rep"** for half squats, a collapsing chest, lifted heels, or knees caving in
 - **Detects the camera view** (side or front) and applies the right rules for each
-- **Tracks up to 2 people** at once, each with their own score
+- **Tracks up to 2 people** for squats and push-ups; pendulum counts one person and pauses when another person appears
 - **Voice coach** with natural neural voices: corrections mid-rep ("Chest up!"), rep counts, and a set summary
 - **Live dashboard**: knee-angle chart with good/no-rep bands, form-score ring, depth gauge, and a breakdown of every rep
 
@@ -66,6 +66,16 @@ A rep is a **no rep** if it scores below 70, never reaches depth, leans past 60�
 
 A push-up is a **no rep** if the elbow never gets below 100°, the hips are more than 9% off the line, or it scores below 70. Reps only count while you're in a plank (straight legs, body near horizontal), so getting into position or standing up doesn't add reps. Thresholds live at the top of `pushup_form_score.py`.
 
+### Pendulum (left or right arm)
+
+Choose **forward/backward** with a side camera view, or **side-to-side** with a front camera view. Circular mode is not included. Lean forward with the other hand on a stable support and let the moving arm hang below the shoulder. In side view, the moving arm should face the camera. Keep the moving shoulder, elbow, wrist and hip visible; front view also needs the opposite shoulder and hip. The camera cannot verify physical support contact or muscle relaxation.
+
+Hold the starting position briefly for calibration. One rep is a full cycle: one side → opposite side → original side. The wrist is tracked relative to the shoulder and normalized by arm length. Alternating excursions, upper-arm movement and timing checks reject jitter, partial cycles and elbow-only movement. Repositioning or an interruption over 0.8 seconds discards the unfinished cycle; completed reps remain.
+
+Scoring uses elbow-angle stability (25 points), torso stability (40), timing and rhythm (15), and consistency between cycles (20). Larger swings receive no extra points. **Best** is 85–100 and **Good** is 60–84; attempts below 60 receive feedback but do not increase the count. These thresholds are initial engineering defaults and still need validation with labelled real recordings. The two selected modes use the same projected swing signal; camera guidance is essential because 2D landmarks cannot prove the anatomical movement plane.
+
+The Python report records the selected arm and mode, counted reps, rejected attempts, scores, timestamps and a signed swing-offset series. Voice feedback uses pendulum-specific language, and the dashboard displays swing offset instead of squat/push-up depth. Use a separate run or browser set for each arm and mode.
+
 ## Quick start
 
 Python 3.9 to 3.12.
@@ -83,6 +93,8 @@ Options:
 
 ```bash
 python run_coach.py pushups.mp4 --exercise pushup   # push-ups (film from the side)
+python run_coach.py videos/pendulum.mp4 --exercise pendulum --arm left --mode forward-backward
+python run_coach.py videos/pendulum.mp4 --exercise pendulum --arm right --mode side-to-side
 python run_coach.py squat.mp4 --people 1            # only track one person
 python run_coach.py squat.mp4 --voice en-GB-RyanNeural
 python run_coach.py squat.mp4 --no-music            # drop the clip's own sound
@@ -105,15 +117,19 @@ python run_coach.py squat.mp4 --no-voice            # silent dashboard
 | `step2_rep_counter.py` | Simple rep counter with a HUD |
 | `step3_form_score.py` | Squat form rules, scoring, no-rep detection, view detection |
 | `pushup_form_score.py` | Push-up form rules, scoring and no-rep detection (same outputs as Step 3) |
+| `pendulum_tracking.py` | Dependency-free pendulum calibration, cycle counting and scoring |
+| `pendulum_form_score.py` | Pendulum video analysis and shared voice/dashboard report |
 | `step4_voice_coach.py` | Writes and speaks the coaching cues, mixes the audio |
 | `step5_dashboard.py` | Renders the analytics dashboard video |
 | `pose_utils.py` | Shared helpers: model, smoothing, angles, drawing |
 
 Each step can also be run on its own: `python step3_form_score.py squat.mp4`.
 
+Pendulum videos must be inside the project, and its Python runner must be launched from the project root. Inputs and generated outputs are resolved before access to reject paths outside the project. Run the dependency-free Python regression tests with `python -m unittest discover -s tests -p "test_*.py"`. The optional parity test also runs Node.js to compare browser and Python results from identical landmarks. Browser tests: `cd website` then `npm test`.
+
 ## Limitations
 
-- It works on recorded videos, not live webcam (yet).
+- The Python pipeline works on recorded videos; the browser version uses a live webcam.
 - From the side it can't see knees caving in; from the front it can't judge back angle well.
 - A rounded back can't be detected from shoulder and hip points alone.
 - Thresholds are general defaults. Everyone's squat is a little different, so calibrate them for each person.
@@ -121,7 +137,7 @@ Each step can also be run on its own: `python step3_form_score.py squat.mp4`.
 
 ## Ideas for next steps
 
-Lunges and pull-ups · live webcam mode · per-person calibration · fatigue detection · a learned scoring model
+Lunges and pull-ups · per-person calibration · fatigue detection · a learned scoring model
 
 ## License
 

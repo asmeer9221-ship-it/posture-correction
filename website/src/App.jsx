@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Activity, Camera, Check, ChevronDown, CircleHelp, Dumbbell, Expand, Flame, Gauge, Pause, Play, RotateCcw, ShieldCheck, Sparkles, Square, Timer, X } from 'lucide-react'
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 import { toPixelPoints } from './core/geometry.js'
-import { ExerciseTracker } from './core/exercise-tracker.js'
+import { createExerciseTracker } from './core/exercise-tracker.js'
 import { BodyTracker, drawBody } from './core/body-tracking.js'
 import { countingBodies, summarizeReps } from './core/session.js'
 import { Button } from './components/ui/button.jsx'
@@ -13,6 +13,8 @@ export default function App() {
   const generationRef = useRef(0)
   const [bodyStatus, setBodyStatus] = useState('Searching for person…')
   const [exercise, setExercise] = useState('squat')
+  const [pendulumArm, setPendulumArm] = useState('left')
+  const [pendulumMode, setPendulumMode] = useState('forward-backward')
   const [status, setStatus] = useState('ready')
   const [error, setError] = useState('')
   const [snapshot, setSnapshot] = useState({ reps: 0, good: 0, score: '—', phase: 'READY', depth: '—', cue: 'Start a session to begin', fps: 0, view:'—' })
@@ -78,7 +80,7 @@ export default function App() {
       })
       if (generation !== generationRef.current) { landmarker.close(); return }
       landmarkerRef.current = landmarker
-      const tracker = new ExerciseTracker(exercise)
+      const tracker = createExerciseTracker(exercise, { arm: pendulumArm, mode: pendulumMode })
       stateRef.current = { tracker, body: new BodyTracker(), lastVideoTime: -1, coach: tracker.coach, frame: 0, startedAt: performance.now(), lastFrame: 0, fps: 0 }
       setSessionReps([]); setElapsed(0); setStatus('active')
       loop()
@@ -107,7 +109,7 @@ export default function App() {
     let result
     try { result = lm.detectForVideo(video, now) } catch (e) { stopCamera(); setError(`Pose tracking stopped: ${e?.message || 'Unknown error'}`); return }
     const bodies = (result.landmarks || []).map(body => toPixelPoints(body, w, h))
-    const body = state.body.update(bodies, w, h, now, exercise)
+    const body = state.body.update(bodies, w, h, now, exercise, { arm: pendulumArm, mode: pendulumMode })
     if (body.subjectChanged) state.tracker.resetTracking()
     const tracking = state.tracker.update(countingBodies(bodies, body.subjectChanged), w, h, now / 1000)
     ctx.clearRect(0, 0, w, h)
@@ -116,14 +118,14 @@ export default function App() {
     if (now - lastUiRef.current > 150 || tracking.rep) {
       lastUiRef.current = now
       setBodyStatus(body.message)
-      setSnapshot(s => ({ ...s, phase: tracking.phase, depth: tracking.depth, cue: tracking.cue, view: tracking.view, fps: Math.round(state.fps) }))
+      setSnapshot(s => ({ ...s, phase: tracking.phase, depth: tracking.depth, progress: tracking.progress, cue: tracking.cue, view: tracking.view, fps: Math.round(state.fps) }))
     }
     state.frame++
     if (state.lastFrame) state.fps = state.fps * 0.9 + (1000 / (now - state.lastFrame)) * 0.1
     state.lastFrame = now
     if (now - state.startedAt > 1000) setElapsed(Math.floor((now - state.startedAt) / 1000))
     rafRef.current = requestAnimationFrame(loop)
-  }, [exercise, stopCamera, clearCanvas])
+  }, [exercise, pendulumArm, pendulumMode, stopCamera, clearCanvas])
 
   const finish = () => {
     stopCamera()
@@ -131,6 +133,8 @@ export default function App() {
   }
   const reset = () => { stopCamera(); setSnapshot({ reps:0, good:0, score:'—', phase:'READY', depth:'—', cue:'Start a session to begin', fps:0, view:'—' }); setSessionReps([]); setElapsed(0) }
   const selectExercise = next => { if (status === 'ready' && exercise !== next) { reset(); setExercise(next) } }
+  const selectPendulumOption = (setter, value) => { if (status === 'ready') { reset(); setter(value) } }
+  const pendulumTip = pendulumMode === 'forward-backward' ? 'Side view; moving arm toward the camera' : 'Front view; moving arm clear of your body'
   const time = `${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`
   const summary = summarizeReps(sessionReps)
 
@@ -145,7 +149,7 @@ export default function App() {
             <div className="camera-stage">
               <video ref={videoRef} className={status==='active'?'video active':'video'} muted playsInline />
               <canvas ref={canvasRef} className="pose-canvas" />
-              {status!=='active' && <div className="camera-placeholder"><div className="placeholder-orbit"><div className="orbit-core"><Camera size={27}/></div><span className="orbit-dot one"/><span className="orbit-dot two"/><span className="orbit-dot three"/></div><p className="placeholder-title">Your space is ready</p><p className="placeholder-copy">{exercise === 'squat' ? 'Position your full body inside the frame.' : 'Use a side view near floor level. Keep your hands, hips, legs and toes visible.'}</p>{error && <p className="error-text">{error}</p>}</div>}
+              {status!=='active' && <div className="camera-placeholder"><div className="placeholder-orbit"><div className="orbit-core"><Camera size={27}/></div><span className="orbit-dot one"/><span className="orbit-dot two"/><span className="orbit-dot three"/></div><p className="placeholder-title">Your space is ready</p><p className="placeholder-copy">{exercise === 'pendulum' ? `${pendulumTip}. Lean forward with one hand supported; let the selected arm hang freely.` : exercise === 'squat' ? 'Position your full body inside the frame.' : 'Use a side view near floor level. Keep your hands, hips, legs and toes visible.'}</p>{error && <p className="error-text">{error}</p>}</div>}
               <div className="camera-label"><span className="live-indicator"/>{status==='active'?'LIVE ANALYSIS':'CAMERA PREVIEW'}</div>
               <button className="icon-button expand-button" aria-label="Expand camera"><Expand size={16}/></button>
               {status==='active' && <div className="camera-bottom"><span><span className="green-dot"/> {bodyStatus}</span><span>{snapshot.fps} FPS · PRIVATE SESSION</span></div>}
@@ -156,14 +160,14 @@ export default function App() {
         </div>
 
         <aside className="coach-column">
-          <div className="panel exercise-panel"><div className="panel-label">CHOOSE YOUR MOVEMENT <ChevronDown size={14}/></div><div className="exercise-switch"><button className={exercise==='squat'?'exercise-option chosen':'exercise-option'} onClick={()=>selectExercise('squat')}><span className="exercise-icon">⌁</span><span><b>Squat</b><small>Lower body</small></span>{exercise==='squat'&&<Check size={16} className="chosen-check"/>}</button><button className={exercise==='pushup'?'exercise-option chosen':'exercise-option'} onClick={()=>selectExercise('pushup')}><span className="exercise-icon push-icon">↗</span><span><b>Push-up</b><small>Upper body</small></span>{exercise==='pushup'&&<Check size={16} className="chosen-check"/>}</button></div><div className="view-tip"><Sparkles size={14}/><span>Best results: <b>{exercise==='squat'?'hips, knees & ankles visible':'side view, hands & toes on floor'}</b></span></div></div>
+          <div className="panel exercise-panel"><div className="panel-label">CHOOSE YOUR MOVEMENT <ChevronDown size={14}/></div><div className="exercise-switch"><button disabled={status!=='ready'} className={exercise==='squat'?'exercise-option chosen':'exercise-option'} onClick={()=>selectExercise('squat')}><span className="exercise-icon">⌁</span><span><b>Squat</b><small>Lower body</small></span>{exercise==='squat'&&<Check size={16} className="chosen-check"/>}</button><button disabled={status!=='ready'} className={exercise==='pushup'?'exercise-option chosen':'exercise-option'} onClick={()=>selectExercise('pushup')}><span className="exercise-icon push-icon">↗</span><span><b>Push-up</b><small>Upper body</small></span>{exercise==='pushup'&&<Check size={16} className="chosen-check"/>}</button><button disabled={status!=='ready'} className={exercise==='pendulum'?'exercise-option chosen':'exercise-option'} onClick={()=>selectExercise('pendulum')}><span className="exercise-icon">↔</span><span><b>Pendulum</b><small>Shoulder</small></span>{exercise==='pendulum'&&<Check size={16} className="chosen-check"/>}</button></div>{exercise==='pendulum'&&<div className="pendulum-options"><label>Moving arm<select value={pendulumArm} disabled={status!=='ready'} onChange={e=>selectPendulumOption(setPendulumArm,e.target.value)}><option value="left">Left arm</option><option value="right">Right arm</option></select></label><label>Movement<select value={pendulumMode} disabled={status!=='ready'} onChange={e=>selectPendulumOption(setPendulumMode,e.target.value)}><option value="forward-backward">Forward / backward</option><option value="side-to-side">Side to side</option></select></label><p>Choose your own left or right arm, even in the mirrored preview. One rep = one full out-and-back cycle. Changing arm or movement starts a new set.</p><p>Lean forward with your other hand on a stable support. Let the moving arm hang freely.</p></div>}<div className="view-tip"><Sparkles size={14}/><span>Best results: <b>{exercise==='pendulum'?pendulumTip:exercise==='squat'?'hips, knees & ankles visible':'side view, hands & toes on floor'}</b></span></div></div>
 
-          <div className="panel live-panel"><div className="panel-top"><div className="panel-title"><span className="live-pip"/> LIVE SESSION <span className="phase-chip">{snapshot.phase}</span>{exercise==='squat'&&snapshot.view!=='—'&&<span className="view-chip">{snapshot.view.toUpperCase()} VIEW</span>}</div><div className="timer"><Timer size={14}/>{time}</div></div><div className="metrics-grid"><div className="metric"><span className="metric-label">TOTAL REPS</span><strong>{String(summary.total).padStart(2,'0')}</strong><small>Every completed rep counts</small></div><div className="metric"><span className="metric-label">FORM SCORE</span><strong>{summary.score}<small className="score-max">{summary.score==='—'?'':' / 100'}</small></strong><small>{summary.total?'session average':'average'}</small></div></div><div className="quality-progress" aria-label={`Rep quality: ${summary.good} good, ${summary.bad} bad`}><div className="quality-progress-heading"><span>GOOD: {summary.good} ({Math.round(summary.goodPercent)}%)</span><span>BAD: {summary.bad} ({Math.round(summary.badPercent)}%)</span></div><div className="quality-track" role="img" aria-label={`${Math.round(summary.goodPercent)} percent good, ${Math.round(summary.badPercent)} percent bad`}><div className="quality-fill-good" style={{width:`${summary.goodPercent}%`}}/><div className="quality-fill-bad" style={{width:`${summary.badPercent}%`}}/></div></div><div className="depth-block"><div className="depth-heading"><span>{exercise==='squat'?snapshot.view==='front'?'HIP-DROP ESTIMATE':'KNEE ANGLE':'ELBOW ANGLE'}</span><span>{snapshot.depth}</span></div><div className="depth-track"><div className="depth-fill" style={{width:snapshot.depth==='—'?'0%':`${Math.max(0,Math.min(100,(180-parseInt(snapshot.depth))/1.1))}%`}}/><i/></div><div className="depth-ticks"><span>STANDING</span><span>DEPTH GUIDE · ~100°</span></div></div><div className="cue-box"><div className="cue-icon"><Sparkles size={15}/></div><div><small>COACH’S NOTE</small><p>{snapshot.cue}</p></div></div></div>
+          <div className="panel live-panel"><div className="panel-top"><div className="panel-title"><span className="live-pip"/> LIVE SESSION <span className="phase-chip">{snapshot.phase}</span>{(exercise==='squat'||exercise==='pendulum')&&snapshot.view!=='—'&&<span className="view-chip">{snapshot.view.toUpperCase()} VIEW</span>}</div><div className="timer"><Timer size={14}/>{time}</div></div><div className="metrics-grid"><div className="metric"><span className="metric-label">TOTAL REPS</span><strong>{String(summary.total).padStart(2,'0')}</strong><small>Only Good and Best reps count</small></div><div className="metric"><span className="metric-label">FORM SCORE</span><strong>{summary.score}<small className="score-max">{summary.score==='—'?'':' / 100'}</small></strong><small>{summary.total?'session average':'average'}</small></div></div><div className="quality-progress" aria-label={`Rep quality: ${summary.good} good, ${summary.bad} bad`}><div className="quality-progress-heading"><span>GOOD: {summary.good} ({Math.round(summary.goodPercent)}%)</span><span>BAD: {summary.bad} ({Math.round(summary.badPercent)}%)</span></div><div className="quality-track" role="img" aria-label={`${Math.round(summary.goodPercent)} percent good, ${Math.round(summary.badPercent)} percent bad`}><div className="quality-fill-good" style={{width:`${summary.goodPercent}%`}}/><div className="quality-fill-bad" style={{width:`${summary.badPercent}%`}}/></div></div><div className="depth-block"><div className="depth-heading"><span>{exercise==='pendulum'?'SWING OFFSET':exercise==='squat'?snapshot.view==='front'?'HIP-DROP ESTIMATE':'KNEE ANGLE':'ELBOW ANGLE'}</span><span>{snapshot.depth}</span></div><div className="depth-track"><div className="depth-fill" style={{width:exercise==='pendulum'?`${snapshot.progress||0}%`:snapshot.depth==='—'?'0%':`${Math.max(0,Math.min(100,(180-parseInt(snapshot.depth))/1.1))}%`}}/>{exercise!=='pendulum'&&<i/>}</div><div className="depth-ticks"><span>{exercise==='pendulum'?'OUTWARD':'STANDING'}</span><span>{exercise==='pendulum'?'RETURN · FULL CYCLE':'DEPTH GUIDE · ~100°'}</span></div></div><div className="cue-box"><div className="cue-icon"><Sparkles size={15}/></div><div><small>COACH’S NOTE</small><p>{snapshot.cue}</p></div></div></div>
 
           <div className="panel set-panel"><div className="set-head"><div><div className="panel-label">THIS SET</div><b>{sessionReps.length?`${sessionReps.length} rep${sessionReps.length===1?'':'s'}`:'Waiting for your first rep'}</b></div><span className="set-badge"><Flame size={13}/>{sessionReps.filter(r=>r.category==='Best').length} BEST</span></div>{sessionReps.length?<div className="rep-list"><div className="quality-summary">{['Best','Good','Bad'].map(c => <span key={c} className={`quality-label quality-${c.toLowerCase()}`}>{c}: {sessionReps.filter(r=>r.category===c).length}</span>)}</div>{sessionReps.slice(-4).map((r,i)=><div className="rep-row" title={r.cue} key={`${r.rep}-${i}`}><span className={`rep-quality quality-${r.category.toLowerCase()}`}>{r.category === 'Best' ? <Sparkles size={13}/> : r.category === 'Good' ? <Check size={13}/> : <X size={13}/>}</span><span>REP {String(r.rep).padStart(2,'0')}</span><span className="rep-cue"><b className={`quality-label quality-${r.category.toLowerCase()}`}>{r.category}</b></span><b>{r.score}<small>/100</small></b></div>)}</div>:<div className="empty-set"><div className="empty-line"/><span>REP HISTORY APPEARS HERE</span><div className="empty-line"/></div>}</div>
         </aside>
       </section>
-      <section className="bottom-strip"><div className="bottom-icon"><Gauge size={17}/></div><div><b>Built around your movement</b><p>Completed reps count first. Range, control and exercise-specific posture guide each rating.</p></div><div className="bottom-spacer"/><span className="model-chip"><span/> MEDIAPIPE POSE</span><span className="version-chip">BETA 01</span></section>
+      <section className="bottom-strip"><div className="bottom-icon"><Gauge size={17}/></div><div><b>Built around your movement</b><p>Reps scoring 60 or above count. Range, control and exercise-specific posture guide each rating.</p></div><div className="bottom-spacer"/><span className="model-chip"><span/> MEDIAPIPE POSE</span><span className="version-chip">BETA 01</span></section>
     </main>
     <footer><span>FORM STUDIO <span className="footer-sep">/</span> MOVEMENT INTELLIGENCE</span><span>TAKE IT ONE REP AT A TIME <span className="footer-mark">✳</span></span></footer>
   </div>

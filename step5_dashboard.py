@@ -61,6 +61,12 @@ FOCUS = {"depth": "Go a little deeper", "lean": "Keep your chest up",
 
 # Labels per exercise (the report from Step 3 says which one it is)
 EXERCISES = {
+    "pendulum": {"title": "AI PENDULUM COACH", "angle": "Swing offset",
+                 "refs": {-15: "one side", 0: "center", 15: "other side"},
+                 "range": (-60, 60), "gauge": "SWING",
+                 "tags": {"elbow": "ELBOW", "torso": "TORSO", "tempo": "TEMPO", "consistency": "UNEVEN", None: "NO REP"},
+                 "focus": {"elbow": "Keep your elbow angle steady", "torso": "Keep your torso steadier",
+                           "tempo": "Use a slow, even swing", "consistency": "Keep your swings even"}},
     "squat": {"title": "AI SQUAT COACH", "angle": "Knee angle",
               "refs": {STANDING: "standing", PARALLEL: "parallel"},
               "tags": FAULT_TAG, "focus": FOCUS},
@@ -185,7 +191,12 @@ def mix(a, b, t):
 class Dashboard:
     def __init__(self, report, video_w, video_h):
         self.report = report
-        self.ex = EXERCISES.get(report.get("exercise", "squat"), EXERCISES["squat"])
+        self.ex = dict(EXERCISES.get(report.get("exercise", "squat"), EXERCISES["squat"]))
+        self.is_pendulum = report.get("exercise") == "pendulum"
+        if self.is_pendulum:
+            mode = "FORWARD/BACK" if report.get("mode") == "forward-backward" else "SIDE TO SIDE"
+            self.ex["title"] = f"PENDULUM · {report.get('arm', 'left').upper()} · {mode}"
+        self.range_bottom, self.range_top = self.ex.get("range", (ANGLE_BOTTOM, ANGLE_TOP))
         self.people = report["people"]
         self.many = len(self.people) > 1
         self.duration = max(report["duration_s"], 1.0)
@@ -267,7 +278,7 @@ class Dashboard:
         L.text(self.px + 32, self.top[0] + 26, self.ex["title"], 24, "Bold", anchor="lm")
 
         # static labels
-        labels = ["CLEAN REPS", "FORM SCORE", "DEPTH"]
+        labels = ["CLEAN REPS", "FORM SCORE", self.ex.get("gauge", "DEPTH")]
         for b, label in zip(self.stat_boxes(), labels):
             L.text(b[0] + 24, b[1] + 26, label, 15, "SemiBold", MUTED, anchor="lm")
         L.text(self.px + 28, self.chart[0] + 34, self.ex["angle"], 22, "SemiBold", anchor="lm")
@@ -317,8 +328,8 @@ class Dashboard:
         return self.ax0 + (self.ax1 - self.ax0) * t / self.duration
 
     def Y(self, a):
-        a = float(np.clip(a, ANGLE_BOTTOM, ANGLE_TOP))
-        return self.ay0 + (self.ay1 - self.ay0) * (ANGLE_TOP - a) / (ANGLE_TOP - ANGLE_BOTTOM)
+        a = float(np.clip(a, self.range_bottom, self.range_top))
+        return self.ay0 + (self.ay1 - self.ay0) * (self.range_top - a) / (self.range_top - self.range_bottom)
 
     def live_angle(self, p, t):
         if not len(p["_times"]):
@@ -419,17 +430,20 @@ class Dashboard:
         x0, y0, x1, y1 = c
         cx, cy, R = (x0 + x1) / 2, y0 + 168, 88
         def pos(angle):                      # 180 deg (standing) left -> 40 deg right
+            if self.is_pendulum:
+                return 180 + 180 * (np.clip(angle, self.range_bottom, self.range_top) - self.range_bottom) / (self.range_top - self.range_bottom)
             return 180 + 180 * (180 - np.clip(angle, 40, 180)) / 140
         L.arc(cx, cy, R, 180, 360, FAINT, 16)
-        L.arc(cx, cy, R, pos(PARALLEL), 360, with_alpha(GOOD, 0.85), 16)
-        L.text(x1 - 24, y0 + 26, "target", 13, "Medium", GOOD, anchor="rm")
+        if not self.is_pendulum:
+            L.arc(cx, cy, R, pos(PARALLEL), 360, with_alpha(GOOD, 0.85), 16)
+        L.text(x1 - 24, y0 + 26, "offset" if self.is_pendulum else "target", 13, "Medium", GOOD, anchor="rm")
         for k, p in enumerate(self.people):
             angle = self.live_angle(p, t)
             if angle is None:
                 continue
             th = math.radians(pos(angle))
             tip = (cx + (R - 26) * math.cos(th), cy + (R - 26) * math.sin(th))
-            colour = p["rgb"] if self.many else (GOOD if angle <= PARALLEL else TEXT)
+            colour = p["rgb"] if self.many else (GOOD if not self.is_pendulum and angle <= PARALLEL else TEXT)
             L.line([(cx, cy), tip], colour, 5)
             L.circle(*tip, 6, fill=colour)
             if k == 0:
@@ -443,6 +457,8 @@ class Dashboard:
 
         # rep bands + numbers
         for k, (p, reps) in enumerate(zip(self.people, done)):
+            if self.is_pendulum:
+                reps = [r for r in p.get("attempts", reps) if r["time_s"] <= t]
             for r in reps:
                 colour = GOOD if r["valid"] else BAD
                 appear = ease((t - r["time_s"]) / 0.4)
@@ -454,10 +470,10 @@ class Dashboard:
                     C.rrect(bx0, y0, bx1, y1, 10, fill=with_alpha(colour, 0.13 * appear))
                     mx = (bx0 + bx1) / 2
                     C.rrect(mx - 14, y0 - 34, mx + 14, y0 - 8, 8, fill=with_alpha(colour, appear))
-                    C.text(mx, y0 - 21, str(r["rep"]), 14, "Bold", with_alpha(BG_TOP, appear),
+                    C.text(mx, y0 - 21, "×" if self.is_pendulum and not r["valid"] else str(r["rep"]), 14, "Bold", with_alpha(BG_TOP, appear),
                            anchor="mm")
         # grid
-        for a in (STANDING, PARALLEL):
+        for a in self.ex["refs"]:
             y = self.Y(a)
             for xs in np.arange(x0, x1, 16):
                 C.line([(xs, y), (min(xs + 7, x1), y)], FAINT, 2, joint=None)
@@ -554,13 +570,16 @@ class Dashboard:
     # ---- small overlays on the video
     def draw_view_badge(self, V):
         views = {r["view"] for p in self.people for r in p["reps"]}
-        label = (" + ".join(sorted(views)) if views else "side").upper() + " VIEW"
+        default_view = "front" if self.is_pendulum and self.report.get("mode") == "side-to-side" else "side"
+        label = (" + ".join(sorted(views)) if views else default_view).upper() + " VIEW"
         w = V.width_of(label, 14, "SemiBold") + 32
         V.rrect(self.vx + 18, self.vy + 18, self.vx + 18 + w, self.vy + 52, 17,
                 fill=(10, 14, 26, 150))
         V.text(self.vx + 18 + w / 2, self.vy + 35, label, 14, "SemiBold", TEXT, anchor="mm")
 
     def draw_toast(self, V, t, done):
+        if self.is_pendulum:
+            done = [[r for r in p.get("attempts", p["reps"]) if r["time_s"] <= t] for p in self.people]
         recent = [(p, r) for p, reps in zip(self.people, done) for r in reps
                   if 0 <= t - r["time_s"] < 1.5][-2:]
         for k, (p, r) in enumerate(recent):
@@ -590,7 +609,8 @@ class Dashboard:
             return
         good = sum(r["valid"] for r in reps)
         best = max(reps, key=lambda r: r["score"])
-        faults = Counter(r["main_fault"] for r in reps if r["main_fault"])
+        attempts = [r for p in self.people for r in p.get("attempts", p["reps"])] if self.is_pendulum else reps
+        faults = Counter(r["main_fault"] for r in attempts if r["main_fault"])
         focus = self.ex["focus"].get(faults.most_common(1)[0][0], "") if faults else "Great set. Keep it up!"
         avg = np.mean([r["score"] for r in reps])
 
@@ -602,7 +622,7 @@ class Dashboard:
         V.rrect(x, y, x + w, y + h, 28, fill=A(CARD, 0.97), outline=A(CARD_EDGE), width=2)
         cx = x + w / 2
         V.text(cx, y + 46, "SET COMPLETE", 16, "Bold", A(GOOD), anchor="mm")
-        V.text(cx, y + 128, f"{good}/{len(reps)}", 92, "Bold", A(TEXT), anchor="mm")
+        V.text(cx, y + 128, f"{good}/{len(attempts)}", 92, "Bold", A(TEXT), anchor="mm")
         V.text(cx, y + 196, "clean reps", 18, "Medium", A(MUTED), anchor="mm")
         # two mini stats
         for i, (label, value, colour) in enumerate((

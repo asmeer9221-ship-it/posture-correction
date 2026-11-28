@@ -1,6 +1,6 @@
 # FORM — browser workout coach
 
-React and JavaScript live webcam version of the squat and push-up coach. Pose estimation runs in the browser with MediaPipe Tasks Vision; webcam frames are not sent to an application server. Form analysis and rep scoring are local JavaScript modules. The interface uses copied shadcn-style JavaScript primitives and Lucide icons.
+React and JavaScript live webcam version of the squat, push-up and pendulum coach. Pose estimation runs in the browser with MediaPipe Tasks Vision; webcam frames are not sent to an application server. Form analysis and rep scoring are local JavaScript modules. The interface uses copied shadcn-style JavaScript primitives and Lucide icons.
 
 ## Run locally
 
@@ -16,7 +16,7 @@ Open the Vite URL shown in the terminal. Allow camera access. Webcam access requ
 ## Core logic tests
 
 ```sh
-node --test src/core/coaches.test.js
+npm test
 ```
 
 The tests cover vector angles, medians, rule penalties, landmark smoothing, rep state transitions, half reps, push-up plank abandonment, and persistent form faults.
@@ -26,6 +26,7 @@ The tests cover vector angles, medians, rule penalties, landmark smoothing, rep 
 - Live webcam input; one visible person. A second detected person pauses counting.
 - Squat tracking with lower-body front/side view detection and depth/tempo ratings.
 - Floor push-up tracking using arms, hips and legs, with depth/body-line/tempo/extension ratings.
+- Pendulum tracking for a selected left or right arm, with forward/backward and side-to-side modes.
 - On-screen rep history and session score summary.
 - No voice generation or saved dashboard video.
 
@@ -43,8 +44,7 @@ The browser uses tolerant counting independently of the original Python scoring 
   briefly; interruptions longer than 0.8 seconds discard the unfinished movement.
 - Initial standing/extended-arm calibration takes about 0.25 seconds. Thresholds
   adapt to that starting angle and body size, with room for ordinary jitter.
-- Every completed movement with a meaningful excursion counts, including shallow
-  or poor-quality squat reps. Push-ups need at least 40 degrees of elbow travel,
+- Only completed movements scoring 60 or above count. Push-ups need at least 40 degrees of elbow travel,
   an elbow angle of 125 degrees or less, visible chest descent, and a return to
   extension. Slight elbow bends, small jitter, walking and incomplete movements
   do not count. A full-depth push-up receives a higher rating than a partial one.
@@ -53,6 +53,19 @@ The browser uses tolerant counting independently of the original Python scoring 
   body line, starting extension and tempo. These are movement ratings, not a full assessment
   of posture, back position or all possible form faults.
 - The set shows total reps, category totals and the category for each rep.
+
+### Pendulum setup and counting
+
+Select **Pendulum**, your own **Left** or **Right** arm (the preview is mirrored), and one movement. Changing arm, movement or exercise resets the set. Selection is locked while a session is starting or active; finish/reset before switching. Each set and its rep records identify one arm and one mode.
+
+- **Forward / backward:** use a side view, with the moving arm nearest the camera.
+- **Side to side:** use a front view, keeping the moving arm unobstructed.
+- Lean forward with the other hand on a stable support and let the selected arm hang down. Hold still for 0.5 seconds to calibrate. Only the moving shoulder, elbow, wrist and hip are mandatory in side view; front view additionally needs the opposite shoulder and hip.
+- One rep is a full alternating cycle: one side → opposite side → starting side. Both upper-arm travel and wrist travel are required. Small deliberate swings can count; jitter, half cycles, standing swings in side view, elbow-only movement and walking are rejected. A dropout longer than 0.8 seconds discards the unfinished movement. Multiple people pause tracking immediately.
+- The score uses elbow stability, torso stability, rhythm and consistency. Best/Good thresholds match the other exercises; rejected attempts show a coaching cue and do not increase the total. Bigger swings receive no bonus. Swing offset is an image-plane estimate relative to the calibrated shoulder/wrist alignment, not a clinical shoulder range-of-motion measurement.
+- Circular mode is not supported. The camera cannot establish the true 3D movement plane, support-hand contact, passive shoulder relaxation or spinal curvature. Positioning reminders are not verified medical form checks. Real-camera validation and threshold tuning remain necessary.
+
+The browser reuses the existing MediaPipe model, session history, timer and on-screen coaching. It does not add voice generation or saved video; those features are in the Python pipeline described in the root README.
 
 Tests use synthetic landmark sequences, including missing unrelated landmarks,
 brief confidence dips, shallow reps, walking and changes in framing. Real webcam

@@ -53,11 +53,18 @@ test('floor push-ups count without face or heel landmarks',()=> {
   assert.equal(h.tracker.coach.reps.length,1,JSON.stringify(h.last()))
   assert.equal(h.tracker.coach.reps[0].category,'Best')
 })
-test('counts deep, moderate, and shallow reps and classifies each separately',()=> {
+test('counts good squats and ignores shallow bad attempts without consuming a rep number',()=> {
   const h=harness(); h.hold(0)
   h.cycle(1); h.cycle(.55); h.cycle(.4)
-  assert.equal(h.tracker.coach.reps.length,3)
-  assert.deepEqual(h.tracker.coach.reps.map(r=>r.category),['Best','Good','Bad'])
+  assert.equal(h.tracker.coach.reps.length,2)
+  assert.match(h.last().cue, /Not counted/)
+  assert.equal(h.last().rep, null)
+  assert.deepEqual(h.tracker.coach.reps.map(r=>r.category),['Best','Good'])
+  const before = summarizeReps(h.tracker.coach.reps)
+  h.cycle(.4)
+  assert.deepEqual(summarizeReps(h.tracker.coach.reps), before)
+  h.cycle(1)
+  assert.deepEqual(h.tracker.coach.reps.map(r=>r.rep),[1,2,3])
   assert.ok(h.tracker.coach.reps.every(r=>!r.cue.includes('No rep')))
 })
 test('push-up partial reps with meaningful depth count with a lower rating',()=> {
@@ -147,6 +154,34 @@ test('ordinary confidence variation and slower inference still count',()=> {
 test('classification boundaries are explicit',()=> {
   assert.equal(categoryFor(85),'Best'); assert.equal(categoryFor(84),'Good')
   assert.equal(categoryFor(60),'Good'); assert.equal(categoryFor(59),'Bad')
+})
+test('both exercises emit only reps meeting the score threshold and recover after rejection',()=> {
+  for (const [exercise, make] of [['squat',squat],['pushup',pushup]]) {
+    const h=harness(exercise,make)
+    const score=h.tracker.score.bind(h.tracker)
+    let forcedScore=59
+    const emitted=[]
+    h.tracker.score=(...args)=> {
+      const attempt=score(...args)
+      return {...attempt,score:forcedScore,category:categoryFor(forcedScore),valid:forcedScore>=60}
+    }
+    const update=h.tracker.update.bind(h.tracker)
+    h.tracker.update=(...args)=> {
+      const result=update(...args)
+      if(result.rep) emitted.push(result.rep)
+      return result
+    }
+    h.hold(0); h.cycle()
+    assert.equal(emitted.length,0)
+    assert.equal(h.tracker.coach.reps.length,0)
+    assert.equal(h.tracker.pending,null)
+    forcedScore=60; h.cycle()
+    forcedScore=59; h.cycle()
+    forcedScore=85; h.cycle()
+    assert.deepEqual(emitted.map(r=>[r.rep,r.score]),[[1,60],[2,85]])
+    assert.deepEqual(h.tracker.coach.reps,emitted)
+    assert.equal(summarizeReps(emitted).score,73)
+  }
 })
 test('partial body frames reach the counter even when the full-body guide is not ready',()=> {
   const tracker = new ExerciseTracker('squat')
